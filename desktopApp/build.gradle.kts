@@ -11,8 +11,10 @@ plugins {
 dependencies {
     implementation(projects.composeApp)
 
-    implementation(compose.desktop.currentOs)
+    // Replaces the deprecated compose.desktop.currentOs: the desktop artifacts now carry every OS's
+    // native binaries, and packaging strips the ones the target OS does not need.
     implementation(libs.compose.ui)
+    implementation(libs.compose.foundation)
     implementation(libs.compose.components.resources)
     implementation(libs.kotlinx.coroutines.swing)
     implementation(libs.cryptography.provider.jdk)

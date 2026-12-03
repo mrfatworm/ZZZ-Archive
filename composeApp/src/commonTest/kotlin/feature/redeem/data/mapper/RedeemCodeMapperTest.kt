@@ -20,7 +20,7 @@ import kotlin.time.Instant
 @OptIn(ExperimentalTime::class)
 class RedeemCodeMapperTest {
     @Test
-    fun `Map a limited code with an offset date, server and rewards`() {
+    fun `Map a limited code with an offset date plus server and rewards`() {
         val entity =
             RedeemCodeResponse(
                 code = " 3bringer1202 ",

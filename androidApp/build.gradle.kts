@@ -25,7 +25,9 @@ val zzzVariant = project.extra["zzzVariant"] as String
 
 android {
     namespace = "com.mrfatworm.zzzarchive"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
         applicationId = libs.versions.zzzPackageId.get()

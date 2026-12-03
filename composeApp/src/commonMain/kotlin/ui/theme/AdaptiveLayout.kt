@@ -5,7 +5,7 @@
 
 package ui.theme
 
-import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.window.core.layout.WindowSizeClass
@@ -17,7 +17,7 @@ fun AdaptiveLayout(
     adaptiveLayoutType: MutableState<AdaptiveLayoutType>,
     contentType: MutableState<ContentType>
 ) {
-    val windowSizeClass = currentWindowAdaptiveInfo().windowSizeClass
+    val windowSizeClass = currentWindowAdaptiveInfoV2().windowSizeClass
     if (windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND)) {
         adaptiveLayoutType.value = AdaptiveLayoutType.Expanded
         contentType.value = ContentType.Dual

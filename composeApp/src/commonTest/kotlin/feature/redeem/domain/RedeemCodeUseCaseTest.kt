@@ -50,7 +50,7 @@ class RedeemCodeUseCaseTest {
         RedeemCodeUseCase(RedeemCodeRepositoryImpl(FakeZzzHttp(), dao), preferences, now = { now })
 
     @Test
-    fun `Expired codes are hidden, limited ones come first by expiry, then permanent`() = runTest {
+    fun `Expired codes are hidden and limited ones come first by expiry before permanent`() = runTest {
         val result = useCase.invoke().first()
         assertEquals(listOf("SOON", "LATER", "UNKNOWN", "ZZZFOREVER"), result.map { it.code })
     }

@@ -51,7 +51,7 @@ fun GalleryFullScreenDialog(
             var scale by remember { mutableStateOf(1f) }
             var offset by remember { mutableStateOf(Offset.Zero) }
             val state =
-                rememberTransformableState { zoomChange, offsetChange, _ ->
+                rememberTransformableState { _, zoomChange, offsetChange, _ ->
                     scale *= zoomChange
                     offset += offsetChange
                 }

@@ -25,9 +25,11 @@ kotlin {
 
     jvm("desktop")
 
-    androidLibrary {
+    android {
         namespace = "com.mrfatworm.zzzarchive.composeApp"
-        compileSdk = 37
+        compileSdk {
+            version = release(37) { minorApiLevel = 1 }
+        }
         minSdk = 26
 
         androidResources {
@@ -84,10 +86,10 @@ kotlin {
             implementation(libs.cryptography.provider.apple)
         }
 
-        val desktopMain by getting
-
-        desktopMain.dependencies {
-            implementation(libs.ktor.client.okhttp)
+        named("desktopMain") {
+            dependencies {
+                implementation(libs.ktor.client.okhttp)
+            }
         }
 
         room {
@@ -101,7 +103,10 @@ compose.resources {
 }
 
 dependencies {
-    ksp(libs.androidx.room.compiler)
+    // KSP no longer accepts the shared `ksp` configuration in KMP; Room's compiler runs per target.
+    listOf("kspAndroid", "kspDesktop", "kspIosArm64", "kspIosSimulatorArm64").forEach {
+        add(it, libs.androidx.room.compiler)
+    }
     androidRuntimeClasspath(libs.compose.uiTooling)
 }
 

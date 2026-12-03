@@ -253,7 +253,7 @@ private fun ZoomableImage(
         offset = Offset.Zero
     }
 
-    val state = rememberTransformableState { zoomChange, offsetChange, _ ->
+    val state = rememberTransformableState { _, zoomChange, offsetChange, _ ->
         scale = (scale * zoomChange).coerceIn(0.7f, 5f)
         offset += offsetChange
     }
