@@ -65,6 +65,7 @@
     <string name="anomaly">异常</string>
     <string name="defense">防护</string>
     <string name="rupture">命破</string>
+    <string name="armorer">锋御</string>
 
     <!-- Attack Type -->
     <string name="pierce">穿透</string>

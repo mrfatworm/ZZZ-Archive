@@ -65,6 +65,7 @@
     <string name="anomaly">Anomaly</string>
     <string name="defense">Defense</string>
     <string name="rupture">Rupture</string>
+    <string name="armorer">Armorer</string>
 
     <!-- Attack Type -->
     <string name="pierce">Pierce</string>

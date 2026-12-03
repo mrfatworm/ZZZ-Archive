@@ -1,0 +1,39 @@
+<!--
+ Copyright 2024 The ZZZ Archive Open Source Project by mrfatworm
+ License: MIT License
+ -->
+
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+  <path
+      android:pathData="M2.5,8.2A10.2,10.2 0 1 0 21.7,8.2L19.74,8.2A8.4,8.4 0 1 1 4.46,8.2Z"
+      android:fillColor="#9E9E9E"/>
+  <path
+      android:pathData="M12.1,1.8C12.4,4 13.6,5.8 16.2,8.5C14,10.3 12.6,12 12.1,13C11.6,12 10.2,10.3 8,8.5C10.6,5.8 11.8,4 12.1,1.8Z"
+      android:fillColor="#9E9E9E"/>
+  <group
+      android:pivotX="12.1"
+      android:pivotY="12"
+      android:scaleX="1">
+    <path
+        android:pathData="M1.6,8C4,5.2 7,3 10.6,2.2C9.6,4 8.7,5.8 7.2,8.2C5.3,7.5 3.5,7.5 1.6,8Z"
+        android:fillColor="#9E9E9E"/>
+    <path
+        android:pathData="M5,9.4C8,10.8 10.2,13.4 10.9,16.3L11,20C8.4,19 6.4,17.2 5.8,15L6.6,13.4L4.8,12.6C5.5,11.6 5.5,10.5 5,9.4Z"
+        android:fillColor="#9E9E9E"/>
+  </group>
+  <group
+      android:pivotX="12.1"
+      android:pivotY="12"
+      android:scaleX="-1">
+    <path
+        android:pathData="M1.6,8C4,5.2 7,3 10.6,2.2C9.6,4 8.7,5.8 7.2,8.2C5.3,7.5 3.5,7.5 1.6,8Z"
+        android:fillColor="#9E9E9E"/>
+    <path
+        android:pathData="M5,9.4C8,10.8 10.2,13.4 10.9,16.3L11,20C8.4,19 6.4,17.2 5.8,15L6.6,13.4L4.8,12.6C5.5,11.6 5.5,10.5 5,9.4Z"
+        android:fillColor="#9E9E9E"/>
+  </group>
+</vector>

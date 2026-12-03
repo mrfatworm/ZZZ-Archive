@@ -4,10 +4,12 @@ import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import zzzarchive.composeapp.generated.resources.Res
 import zzzarchive.composeapp.generated.resources.anomaly
+import zzzarchive.composeapp.generated.resources.armorer
 import zzzarchive.composeapp.generated.resources.attack
 import zzzarchive.composeapp.generated.resources.defense
 import zzzarchive.composeapp.generated.resources.ic_help
 import zzzarchive.composeapp.generated.resources.ic_specialty_anomaly
+import zzzarchive.composeapp.generated.resources.ic_specialty_armorer
 import zzzarchive.composeapp.generated.resources.ic_specialty_attack
 import zzzarchive.composeapp.generated.resources.ic_specialty_defense
 import zzzarchive.composeapp.generated.resources.ic_specialty_rupture
@@ -25,6 +27,7 @@ enum class AgentSpecialty(val textRes: StringResource, val iconRes: DrawableReso
     Anomaly(Res.string.anomaly, Res.drawable.ic_specialty_anomaly),
     Defense(Res.string.defense, Res.drawable.ic_specialty_defense),
     Rupture(Res.string.rupture, Res.drawable.ic_specialty_rupture),
+    Armorer(Res.string.armorer, Res.drawable.ic_specialty_armorer),
     None(Res.string.unknown, Res.drawable.ic_help)
 }
 
@@ -39,5 +42,6 @@ fun findAgentSpecialtyFromHoYoLab(specialtyId: Int): AgentSpecialty = when (spec
     4 -> AgentSpecialty.Support
     5 -> AgentSpecialty.Defense
     6 -> AgentSpecialty.Rupture
+    7 -> AgentSpecialty.Armorer
     else -> AgentSpecialty.None
 }

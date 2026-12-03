@@ -48,6 +48,7 @@ fun AgentsListItemEntity.toAgentListItem(): AgentListItem = AgentListItem(
         AgentSpecialty.Support -> listOf(26, 27, 28)
         AgentSpecialty.Defense -> listOf(29, 30, 31)
         AgentSpecialty.Rupture -> listOf(69, 70, 71)
+        AgentSpecialty.Armorer -> listOf(81, 82, 83)
         AgentSpecialty.None -> emptyList()
     }.map { getMaterialUrl(id = it) },
     skillMaterialUrls = when (findAgentAttribute(attribute)) {
@@ -67,6 +68,7 @@ fun AgentsListItemEntity.toAgentListItem(): AgentListItem = AgentListItem(
         AgentSpecialty.Support -> listOf(41, 42, 43)
         AgentSpecialty.Defense -> listOf(44, 45, 46)
         AgentSpecialty.Rupture -> listOf(72, 73, 74)
+        AgentSpecialty.Armorer -> listOf(84, 85, 86)
         AgentSpecialty.None -> emptyList()
     }.map { getMaterialUrl(id = it) },
     portraitCount = portraitCount
