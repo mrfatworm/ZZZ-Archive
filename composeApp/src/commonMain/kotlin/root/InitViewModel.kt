@@ -1,6 +1,7 @@
 package root
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewModelScope
 import feature.hoyolab.domain.HoYoLabCredentialMigrationUseCase
 import feature.setting.domain.AppInfoUseCase
@@ -12,6 +13,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import utils.Language
 import utils.changePlatformLanguage
 
 class InitViewModel(
@@ -24,6 +26,13 @@ class InitViewModel(
     private val _uiState = MutableStateFlow(InitState())
     val uiState = _uiState.asStateFlow()
 
+    /**
+     * One store per language the UI was built in. Navigation keeps a back stack's ViewModels in the
+     * store it was created under and never clears them when its `NavHost` leaves composition, so
+     * without these, every language switch would leave the previous UI's ViewModels running.
+     */
+    private val contentStores = mutableMapOf<Language, ViewModelStore>()
+
     init {
         // settingsRepository.clear() // For test
         viewModelScope.launch {
@@ -32,7 +41,7 @@ class InitViewModel(
             migrateHoYoLabCredentials()
             launch { observeIsDarkTheme() }
             launch { initUiScale() }
-            launch { initLanguage() }
+            launch { observeLanguage() }
             launch { getAppVersion() }
         }
     }
@@ -53,11 +62,35 @@ class InitViewModel(
         }
     }
 
-    private suspend fun initLanguage() {
-        val preferenceLangCode = languageUseCase.getLanguage().first().code
-        if (preferenceLangCode != "") {
-            changePlatformLanguage(preferenceLangCode)
+    /**
+     * Applies the language to the platform before publishing it: the UI rebuilds itself on the new
+     * value, and Compose Resources picks strings by the platform locale it reads at that moment.
+     */
+    private suspend fun observeLanguage() {
+        languageUseCase.getLanguage().collect { language ->
+            changePlatformLanguage(language.code)
+            _uiState.update {
+                it.copy(language = language, isLanguageSwitched = it.language != null)
+            }
         }
+    }
+
+    /** Where the UI built for [language] keeps its ViewModels. Outlives a configuration change. */
+    fun contentViewModelStore(language: Language): ViewModelStore =
+        contentStores.getOrPut(language) { ViewModelStore() }
+
+    /**
+     * Called when the UI built for [language] leaves composition. Its ViewModels are cleared only if
+     * the language has since changed: a configuration change also disposes the UI, and rebuilds it
+     * in the same language on top of the same store.
+     */
+    fun releaseContentViewModelStore(language: Language) {
+        if (language != _uiState.value.language) contentStores.remove(language)?.clear()
+    }
+
+    override fun onCleared() {
+        contentStores.values.forEach { it.clear() }
+        contentStores.clear()
     }
 
     /**

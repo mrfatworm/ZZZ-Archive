@@ -167,9 +167,6 @@
     <string name="data_integration">データ統合</string>
     <string name="banner_artists">バナーアーティスト</string>
     <string name="special_thanks">スペシャルサンクス</string>
-    <string name="restart_hint">変更を適用するにはアプリの再起動が必要です。\n今すぐ再起動しますか？</string>
-    <string name="restart">再起動</string>
-    <string name="later">後で</string>
 
     <!-- Feedback -->
     <string name="issue_type">問題の種類</string>

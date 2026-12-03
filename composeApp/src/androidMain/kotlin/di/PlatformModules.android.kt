@@ -24,14 +24,11 @@ import network.ZzzHttp
 import network.ZzzHttpImpl
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
-import utils.AppActionsUseCase
-import utils.AppActionsUseCaseImpl
 import utils.share.ImageShareHandler
 import utils.share.ImageShareHandlerImpl
 
 actual val platformModule =
     module {
-        single<AppActionsUseCase> { AppActionsUseCaseImpl(get()) }
         single<ImageShareHandler> { ImageShareHandlerImpl(get()) }
         singleOf(::RoomDatabaseFactory)
         singleOf(::DataStoreFactory)

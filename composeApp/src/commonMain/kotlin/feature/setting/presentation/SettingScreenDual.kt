@@ -48,8 +48,6 @@ fun SettingScreenDual(
                 onAction(SettingAction.ScaleUi(uiScale, fontScale))
             }, onHoYoLabClick = {
                 onAction(SettingAction.ClickHoYoLab)
-            }, onRestart = {
-                onAction(SettingAction.RestartApp)
             })
             OtherInfoCard(onFeedbackClick = {
                 onAction(SettingAction.ClickFeedback)

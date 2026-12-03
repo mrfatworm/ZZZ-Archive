@@ -24,14 +24,11 @@ import network.ZzzHttpImpl
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
 import platform.Foundation.NSURLRequestReloadIgnoringLocalCacheData
-import utils.AppActionsUseCase
-import utils.AppActionsUseCaseImpl
 import utils.share.ImageShareHandler
 import utils.share.ImageShareHandlerImpl
 
 actual val platformModule =
     module {
-        single<AppActionsUseCase> { AppActionsUseCaseImpl() }
         single<ImageShareHandler> { ImageShareHandlerImpl() }
         singleOf(::RoomDatabaseFactory)
         singleOf(::DataStoreFactory)

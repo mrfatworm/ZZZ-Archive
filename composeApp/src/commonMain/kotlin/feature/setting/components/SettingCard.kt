@@ -24,7 +24,6 @@ import feature.setting.model.SettingState
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 import ui.components.cards.ContentCard
-import ui.components.dialogs.DoubleActionDialog
 import ui.components.dialogs.ScaleFontSizeDialog
 import ui.theme.AppTheme
 import utils.Language
@@ -37,10 +36,7 @@ import zzzarchive.composeapp.generated.resources.hoyolab_account
 import zzzarchive.composeapp.generated.resources.ic_arrow_down_ios
 import zzzarchive.composeapp.generated.resources.ic_arrow_next_ios
 import zzzarchive.composeapp.generated.resources.language
-import zzzarchive.composeapp.generated.resources.later
 import zzzarchive.composeapp.generated.resources.light_theme
-import zzzarchive.composeapp.generated.resources.restart
-import zzzarchive.composeapp.generated.resources.restart_hint
 import zzzarchive.composeapp.generated.resources.ui_scale
 
 @Composable
@@ -49,11 +45,10 @@ fun SettingCard(
     onLanguageChange: (String) -> Unit,
     onColorChange: (Boolean) -> Unit,
     onScaleChange: (Float, Float) -> Unit,
-    onHoYoLabClick: () -> Unit,
-    onRestart: () -> Unit
+    onHoYoLabClick: () -> Unit
 ) {
     ContentCard(hasDefaultPadding = false) {
-        LanguageSettingItem(language = uiState.language, onLanguageChange = onLanguageChange, onRestart = onRestart)
+        LanguageSettingItem(language = uiState.language, onLanguageChange = onLanguageChange)
         ColorSettingItem(uiState.isDark, onColorChange)
         FontScaleItem(uiScaleValue = uiState.uiScale, fontScaleValue = uiState.fontScale, onScaleChange = onScaleChange)
         HoYoLabSettingItem(onHoYoLabClick)
@@ -63,11 +58,9 @@ fun SettingCard(
 @Composable
 private fun LanguageSettingItem(
     language: Language,
-    onLanguageChange: (String) -> Unit,
-    onRestart: () -> Unit
+    onLanguageChange: (String) -> Unit
 ) {
     var showLanguageList by remember { mutableStateOf(false) }
-    val openRestartDialog = remember { mutableStateOf(false) }
     SettingItem(title = stringResource(Res.string.language), content = {
         Column(horizontalAlignment = Alignment.End) {
             val languagesList = Language.entries.toList()
@@ -100,35 +93,13 @@ private fun LanguageSettingItem(
                             color = AppTheme.colors.onSurface
                         )
                     }, onClick = {
-                        if (languageItem.name != language.name) {
-                            openRestartDialog.value = true
-                        }
-                        onLanguageChange(languageItem.code)
                         showLanguageList = false
+                        if (languageItem != language) onLanguageChange(languageItem.code)
                     })
                 }
             }
         }
     }, onClick = { showLanguageList = true })
-    when {
-        openRestartDialog.value -> {
-            DoubleActionDialog(
-                text = stringResource(Res.string.restart_hint),
-                primaryActionText = stringResource(Res.string.restart),
-                secondaryActionText = stringResource(Res.string.later),
-                onPrimaryAction = {
-                    openRestartDialog.value = false
-                    onRestart()
-                },
-                onSecondaryAction = {
-                    openRestartDialog.value = false
-                },
-                onDismiss = {
-                    // Cannot dismiss
-                }
-            )
-        }
-    }
 }
 
 @Composable

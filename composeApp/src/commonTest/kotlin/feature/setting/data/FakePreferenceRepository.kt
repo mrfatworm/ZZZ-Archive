@@ -17,7 +17,7 @@ class FakePreferenceRepository(
     private var fontScale: Float = 1f,
     private var hoYoLabCredentialsMigrated: Boolean = false
 ) : PreferencesRepository {
-    private var language = Language.English.code
+    private val language = MutableStateFlow(Language.English.code)
 
     /** A StateFlow rather than a one-shot flow, so a test sees the change a toggle makes. */
     val redeemedCodes = MutableStateFlow<Set<String>>(emptySet())
@@ -33,12 +33,10 @@ class FakePreferenceRepository(
         isDarkTheme = value
     }
 
-    override fun getLanguageCode(): Flow<String> = flow {
-        emit(language)
-    }
+    override fun getLanguageCode(): Flow<String> = language
 
     override suspend fun setLanguage(langCode: String) {
-        language = langCode
+        language.value = langCode
     }
 
     override fun getUiScale(): Flow<Float> = flow {
@@ -102,6 +100,6 @@ class FakePreferenceRepository(
 
     override suspend fun clear() {
         isDarkTheme = true
-        language = Language.English.code
+        language.value = Language.English.code
     }
 }

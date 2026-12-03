@@ -19,7 +19,7 @@ enum class ShareOutcome {
 }
 
 /**
- * Hands a rendered PNG to the platform. Bound in each `platformModule` like [utils.AppActionsUseCase]:
+ * Hands a rendered PNG to the platform. Bound in each `platformModule`:
  * Android and iOS open the system share sheet, desktop copies to the clipboard.
  */
 interface ImageShareHandler {

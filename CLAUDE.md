@@ -228,6 +228,14 @@ locale (`values`, `values-zh`, `values-zh-rCN`, `values-ja`), plus `drawable/` a
 `Language` enum in `utils/Language.kt` maps app languages to both the resource code and the
 `officialCode` used when querying HoYoverse endpoints; `changePlatformLanguage` is an `expect fun`.
 
+Switching language needs no restart. `InitViewModel` observes `LanguageUseCase.getLanguage()`,
+applies it with `changePlatformLanguage`, and `ZzzArchiveApp` wraps the nav tree in
+`key(language)`. The rebuild is required: Compose Resources picks strings by `Locale.current`,
+which reads the platform locale without notifying anyone, so only a fresh composition sees the
+change. Each rebuilt tree gets its own `ViewModelStore` from `InitViewModel`, because Navigation
+never clears its back stack's ViewModels when a `NavHost` leaves composition. Clearing that store
+also makes every screen refetch what it loaded in the old language.
+
 ## Testing
 
 Every test lives in **`commonTest`** — Repository, UseCase, mapper *and* ViewModel — so all three
@@ -237,8 +245,8 @@ Fake instead of reaching for a mocking library.
 
 Because UseCases are concrete classes rather than interfaces, a ViewModel test builds the *real*
 UseCase on top of Fake repositories, and asserts against the repository's own state instead of
-verifying calls. Only three collaborators are faked at the UseCase level, because their production
-implementations are platform-bound: `LanguageUseCase`, `AppInfoUseCase` and `AppActionsUseCase`.
+verifying calls. Only two collaborators are faked at the UseCase level, because their production
+implementations are platform-bound: `LanguageUseCase` and `AppInfoUseCase`.
 
 ViewModels need a `Dispatchers.Main`, which desktop and iOS do not have by default. Test classes
 extend **`MainDispatcherTest`** (`commonTest/kotlin/MainDispatcherTest.kt`), the multiplatform

@@ -167,9 +167,6 @@
     <string name="data_integration">数据整合</string>
     <string name="banner_artists">封面画师</string>
     <string name="special_thanks">特别感谢</string>
-    <string name="restart_hint">需要重启应用以应用变更\n是否立即重启？</string>
-    <string name="restart">重启</string>
-    <string name="later">稍后</string>
 
     <!-- Feedback -->
     <string name="issue_type">问题类型</string>

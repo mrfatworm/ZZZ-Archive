@@ -18,8 +18,11 @@ import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -34,6 +37,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import ui.components.navigation.ModalNavigationDrawerContent
 import ui.components.navigation.ZzzArchiveBottomNavigationBar
 import ui.components.navigation.ZzzArchiveNavigationRail
+import ui.navigation.MainFlow
 import ui.navigation.NAV_BOTTOM_MAIN_FLOW
 import ui.navigation.NAV_RAIL_MAIN_FLOW
 import ui.navigation.NavActions
@@ -42,8 +46,15 @@ import ui.navigation.graph.MainNavGraph
 import ui.theme.AppTheme
 import ui.utils.AdaptiveLayoutType
 
+/**
+ * @param initialFlow A tab to open once this container is first shown, for a UI rebuilt on a
+ * language change, so the user stays in Settings rather than landing on Home.
+ */
 @Composable
-fun MainContainer(rootNavActions: NavActions) {
+fun MainContainer(
+    rootNavActions: NavActions,
+    initialFlow: MainFlow? = null
+) {
     val mainFunNavController = rememberNavController()
     val mainFunNavActions =
         remember(mainFunNavController) {
@@ -57,6 +68,14 @@ fun MainContainer(rootNavActions: NavActions) {
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val viewModel: MainContainerViewModel = koinViewModel()
     val isDark by viewModel.isDark.collectAsStateWithLifecycle()
+    // Saveable so a configuration change, which restores the back stack anyway, does not jump back.
+    var isInitialFlowOpened by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (initialFlow != null && !isInitialFlowOpened) {
+            mainFunNavActions.navigationToMainScreen(initialFlow)
+        }
+        isInitialFlowOpened = true
+    }
     val pendingDestination by PendingNavigation.destination.collectAsStateWithLifecycle()
     LaunchedEffect(pendingDestination) {
         pendingDestination?.let {

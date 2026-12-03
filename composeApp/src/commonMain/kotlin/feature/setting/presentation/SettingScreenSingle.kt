@@ -49,9 +49,6 @@ fun SettingScreenSingle(
             },
             onHoYoLabClick = {
                 onAction(SettingAction.ClickHoYoLab)
-            },
-            onRestart = {
-                onAction(SettingAction.RestartApp)
             }
         )
         OtherInfoCard(onFeedbackClick = {

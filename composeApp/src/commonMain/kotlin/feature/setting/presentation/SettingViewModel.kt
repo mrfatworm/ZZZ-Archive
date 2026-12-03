@@ -20,13 +20,11 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
-import utils.AppActionsUseCase
 
 class SettingViewModel(
     private val themeUseCase: ThemeUseCase,
     private val uiScaleUseCase: UiScaleUseCase,
     private val appInfoUseCase: AppInfoUseCase,
-    private val appActionsUseCase: AppActionsUseCase,
     private val languageUseCase: LanguageUseCase
 ) : ViewModel() {
     private var isDarkThemeJob: Job? = null
@@ -54,10 +52,6 @@ class SettingViewModel(
 
             is SettingAction.ChangeLanguage -> {
                 setLanguage(action.langCode)
-            }
-
-            is SettingAction.RestartApp -> {
-                restartApp()
             }
 
             is SettingAction.ScaleUi -> {
@@ -137,9 +131,5 @@ class SettingViewModel(
 
     private suspend fun setLanguage(langCode: String) {
         languageUseCase.setLanguage(langCode)
-    }
-
-    private fun restartApp() {
-        appActionsUseCase.restart()
     }
 }

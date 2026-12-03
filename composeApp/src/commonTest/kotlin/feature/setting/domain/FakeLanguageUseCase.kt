@@ -6,17 +6,15 @@
 package feature.setting.domain
 
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import utils.Language
 
 class FakeLanguageUseCase : LanguageUseCase {
-    private var language = Language.English
+    private val language = MutableStateFlow(Language.English)
 
-    override fun getLanguage(): Flow<Language> = flow {
-        emit(language)
-    }
+    override fun getLanguage(): Flow<Language> = language
 
     override suspend fun setLanguage(langCode: String) {
-        language = Language.entries.firstOrNull { it.code == langCode } ?: Language.English
+        language.value = Language.entries.firstOrNull { it.code == langCode } ?: Language.English
     }
 }

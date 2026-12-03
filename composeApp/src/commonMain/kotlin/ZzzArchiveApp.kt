@@ -4,15 +4,22 @@
  */
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.github.panpf.sketch.SingletonSketch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import root.InitViewModel
+import ui.navigation.MainFlow
 import ui.navigation.graph.RootNavGraph
 import ui.theme.AppTheme
 import ui.theme.LocalSnackbarController
@@ -59,8 +66,24 @@ fun ZzzArchiveApp(
             }
         }
 
-        if (!uiState.isLoading) {
-            RootNavGraph()
+        val language = uiState.language
+        if (!uiState.isLoading && language != null) {
+            // Compose Resources reads the platform locale without observing it, so a new language
+            // only shows once the tree is rebuilt. Rebuilding also drops every screen's ViewModel,
+            // which refetches what it got from the network in the old language.
+            key(language) {
+                val viewModelStoreOwner = remember {
+                    object : ViewModelStoreOwner {
+                        override val viewModelStore = viewModel.contentViewModelStore(language)
+                    }
+                }
+                DisposableEffect(viewModelStoreOwner) {
+                    onDispose { viewModel.releaseContentViewModelStore(language) }
+                }
+                CompositionLocalProvider(LocalViewModelStoreOwner provides viewModelStoreOwner) {
+                    RootNavGraph(initialFlow = if (uiState.isLanguageSwitched) MainFlow.Setting else null)
+                }
+            }
         }
     }
 }

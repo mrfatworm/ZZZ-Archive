@@ -9,6 +9,9 @@ import feature.setting.data.FakePreferenceRepository
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import utils.Language
 
@@ -33,6 +36,18 @@ class LanguageUseCaseTest {
         languageUseCase.setLanguage(Language.ChineseTraditional.code)
         val result = languageUseCase.getLanguage().first()
         assertEquals(Language.ChineseTraditional, result)
+    }
+
+    @Test
+    fun `Emit again when another language is picked`() = runTest {
+        val emitted = mutableListOf<Language>()
+        val job = launch(UnconfinedTestDispatcher(testScheduler)) {
+            languageUseCase.getLanguage().toList(emitted)
+        }
+        languageUseCase.setLanguage(Language.Japanese.code)
+        languageUseCase.setLanguage(Language.Japanese.code)
+        job.cancel()
+        assertEquals(listOf(Language.English, Language.Japanese), emitted)
     }
 
     @Test

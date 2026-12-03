@@ -14,21 +14,20 @@ import feature.setting.domain.UiScaleUseCase
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.flow.first
-import utils.FakeAppActionsUseCase
+import utils.Language
 
 class SettingViewModelTest : MainDispatcherTest() {
     // The scales differ from `settingState`'s defaults, so the assertions fail if `onStart` never
     // observed them.
     private val preferencesRepository = FakePreferenceRepository(uiScale = 1.5f, fontScale = 0.8f)
     private val appInfoUseCase = FakeAppInfoUseCase()
-    private val appActionsUseCase = FakeAppActionsUseCase()
+    private val languageUseCase = FakeLanguageUseCase()
     private val viewModel =
         SettingViewModel(
             ThemeUseCase(preferencesRepository),
             UiScaleUseCase(preferencesRepository),
             appInfoUseCase,
-            appActionsUseCase,
-            FakeLanguageUseCase()
+            languageUseCase
         )
 
     @Test
@@ -54,8 +53,9 @@ class SettingViewModelTest : MainDispatcherTest() {
     }
 
     @Test
-    fun `Restart App`() = runViewModelTest {
-        viewModel.onAction(SettingAction.RestartApp)
-        assertEquals(1, appActionsUseCase.restartCount)
+    fun `Show the newly picked language`() = runViewModelTest {
+        viewModel.uiState.first()
+        viewModel.onAction(SettingAction.ChangeLanguage(Language.Japanese.code))
+        assertEquals(Language.Japanese, viewModel.uiState.value.language)
     }
 }

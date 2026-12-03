@@ -15,6 +15,7 @@ import di.initKoin
 import feature.redeem.domain.RedeemCodeWatcher
 import feature.redeem.domain.RedeemNotificationUseCase
 import java.awt.Dimension
+import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.mp.KoinPlatform
@@ -64,9 +65,11 @@ private fun ApplicationScope.RedeemCodeNotifications() {
             tooltip = stringResource(Res.string.app_name)
         )
     }
-    val title = stringResource(Res.string.redeem_notification_title)
     LaunchedEffect(watcher) {
         watcher.newCodes().collect { codes ->
+            // Read per notification: this sits outside the app's UI tree, which is what gets rebuilt
+            // when the user switches language.
+            val title = getString(Res.string.redeem_notification_title)
             trayState.sendNotification(Notification(title, codes.joinToString(" · ") { it.code }))
         }
     }

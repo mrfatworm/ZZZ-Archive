@@ -11,11 +11,13 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import root.MainContainer
+import ui.navigation.MainFlow
 import ui.navigation.NavActions
 import ui.navigation.RootFlow
 
+/** @param initialFlow See [MainContainer]. */
 @Composable
-fun RootNavGraph() {
+fun RootNavGraph(initialFlow: MainFlow? = null) {
     val rootNavController = rememberNavController()
     val rootNavActions =
         remember(rootNavController) {
@@ -27,7 +29,8 @@ fun RootNavGraph() {
     ) {
         composable<RootFlow.MainContainer> {
             MainContainer(
-                rootNavActions = rootNavActions
+                rootNavActions = rootNavActions,
+                initialFlow = initialFlow
             )
         }
     }
