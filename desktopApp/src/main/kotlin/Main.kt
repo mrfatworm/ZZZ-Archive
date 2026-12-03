@@ -12,8 +12,8 @@ import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberTrayState
 import androidx.compose.ui.window.rememberWindowState
 import di.initKoin
-import feature.redeem.notification.RedeemCodeWatcher
-import feature.redeem.notification.RedeemNotificationUseCase
+import feature.redeem.domain.RedeemCodeWatcher
+import feature.redeem.domain.RedeemNotificationUseCase
 import java.awt.Dimension
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource

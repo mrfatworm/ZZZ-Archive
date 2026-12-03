@@ -6,7 +6,7 @@
 package com.mrfatworm.zzzarchive.push
 
 import com.google.firebase.messaging.FirebaseMessaging
-import feature.redeem.notification.PushTopicClient
+import feature.redeem.data.push.PushTopicClient
 
 class AndroidPushTopicClient : PushTopicClient {
     override fun subscribe(

@@ -50,7 +50,9 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         installSplashScreen()
         enableEdgeToEdge()
-        handleNotificationTap(intent)
+        // On a restore the activity gets its original launch intent back; acting on it again would
+        // pull the user to the redeem tab from wherever they had gone since.
+        if (savedInstanceState == null) handleNotificationTap(intent)
         setContent {
             ZzzArchiveApp()
         }

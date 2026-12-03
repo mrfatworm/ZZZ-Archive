@@ -9,8 +9,8 @@ import database.RoomDatabaseFactory
 import datastore.DataStoreFactory
 import eu.anifantakis.lib.ksafe.KSafe
 import eu.anifantakis.lib.ksafe.KSafeConfig
-import feature.redeem.notification.NoOpPushTopicClient
-import feature.redeem.notification.PushTopicClient
+import feature.redeem.data.push.NoOpPushTopicClient
+import feature.redeem.data.push.PushTopicClient
 import io.ktor.client.engine.okhttp.OkHttp
 import network.ForumHttp
 import network.ForumHttpImpl

@@ -20,6 +20,8 @@ import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -34,8 +36,10 @@ import feature.redeem.model.RedeemCodeType
 import feature.redeem.presentation.RedeemCodesAction
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
+import kotlinx.coroutines.delay
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.DrawableResource
@@ -60,6 +64,7 @@ import zzzarchive.composeapp.generated.resources.redeem_mark_redeemed
 import zzzarchive.composeapp.generated.resources.redeem_open_web
 import zzzarchive.composeapp.generated.resources.redeem_server_only
 
+@OptIn(ExperimentalTime::class)
 @Composable
 fun RedeemCodesCard(
     modifier: Modifier = Modifier,
@@ -67,6 +72,14 @@ fun RedeemCodesCard(
     onAction: (RedeemCodesAction) -> Unit
 ) {
     if (codes.isEmpty()) return
+    // The countdowns read this rather than the clock directly, so they keep moving while the list
+    // sits on screen; the list itself drops a code once it has expired.
+    val now by produceState(Clock.System.now()) {
+        while (true) {
+            delay(1.minutes)
+            value = Clock.System.now()
+        }
+    }
     ContentCard(modifier = modifier) {
         codes.forEachIndexed { index, code ->
             if (index > 0) {
@@ -75,14 +88,16 @@ fun RedeemCodesCard(
                     color = AppTheme.colors.border
                 )
             }
-            RedeemCodeItem(redeemCode = code, onAction = onAction)
+            RedeemCodeItem(redeemCode = code, now = now, onAction = onAction)
         }
     }
 }
 
+@OptIn(ExperimentalTime::class)
 @Composable
 private fun RedeemCodeItem(
     redeemCode: RedeemCode,
+    now: Instant,
     onAction: (RedeemCodesAction) -> Unit
 ) {
     Row(
@@ -116,7 +131,7 @@ private fun RedeemCodeItem(
                     style = AppTheme.typography.bodyMedium
                 )
             }
-            RedeemCodeConditions(redeemCode)
+            RedeemCodeConditions(redeemCode, now)
         }
         // Material reserves a 48dp touch slot around every IconButton; three in a row then read as
         // three separate controls. Dropping the reserve keeps them together as one toolbar.
@@ -183,7 +198,10 @@ private fun LimitedLabel() {
 
 @OptIn(ExperimentalTime::class)
 @Composable
-private fun RedeemCodeConditions(redeemCode: RedeemCode) {
+private fun RedeemCodeConditions(
+    redeemCode: RedeemCode,
+    now: Instant
+) {
     val conditions = buildList {
         if (redeemCode.servers.isNotEmpty()) {
             add(
@@ -194,7 +212,7 @@ private fun RedeemCodeConditions(redeemCode: RedeemCode) {
             )
         }
         if (redeemCode.type == RedeemCodeType.Limited) {
-            add(expiryText(redeemCode.expiresAt))
+            add(expiryText(redeemCode.expiresAt, now))
         }
     }
     if (conditions.isEmpty()) return
@@ -207,9 +225,12 @@ private fun RedeemCodeConditions(redeemCode: RedeemCode) {
 
 @OptIn(ExperimentalTime::class)
 @Composable
-private fun expiryText(expiresAt: Instant?): String {
+private fun expiryText(
+    expiresAt: Instant?,
+    now: Instant
+): String {
     if (expiresAt == null) return stringResource(Res.string.redeem_expiry_unknown)
-    val remaining = expiresAt - Clock.System.now()
+    val remaining = expiresAt - now
     val remainingText = when {
         remaining >= 48.hours -> remaining.inWholeDays.toInt().let {
             pluralStringResource(Res.plurals.redeem_days_left, it, it)

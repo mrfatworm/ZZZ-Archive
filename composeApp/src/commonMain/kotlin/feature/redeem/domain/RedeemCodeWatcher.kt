@@ -3,9 +3,8 @@
  * License: MIT License
  */
 
-package feature.redeem.notification
+package feature.redeem.domain
 
-import feature.redeem.domain.RedeemCodeUseCase
 import feature.redeem.model.RedeemCode
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes

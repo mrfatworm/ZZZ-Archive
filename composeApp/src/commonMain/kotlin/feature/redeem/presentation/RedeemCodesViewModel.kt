@@ -8,13 +8,13 @@ package feature.redeem.presentation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import feature.redeem.domain.RedeemCodeUseCase
+import feature.redeem.domain.RedeemNotificationUseCase
 import feature.redeem.domain.ReportRedeemCodeUseCase
 import feature.redeem.model.RedeemCodesState
 import feature.redeem.model.RedeemMessage
 import feature.redeem.model.ReportDialogState
 import feature.redeem.model.ReportMode
 import feature.redeem.model.newCodeProblem
-import feature.redeem.notification.RedeemNotificationUseCase
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted

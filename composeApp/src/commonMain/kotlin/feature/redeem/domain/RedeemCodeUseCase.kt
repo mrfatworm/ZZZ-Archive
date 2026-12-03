@@ -11,11 +11,16 @@ import feature.redeem.model.RedeemCode
 import feature.redeem.model.RedeemCodeType
 import feature.setting.data.PreferencesRepository
 import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 
 @OptIn(ExperimentalTime::class)
 class RedeemCodeUseCase(
@@ -29,11 +34,15 @@ class RedeemCodeUseCase(
      *
      * One list: codes still to redeem first, and among them the limited ones, soonest to expire
      * first, so the code most likely to be missed sits at the top.
+     *
+     * Re-checked every [expiryCheckInterval] as well, so a code that runs out while the list is on
+     * screen drops off instead of waiting for the next refresh.
      */
-    fun invoke(): Flow<List<RedeemCode>> = combine(
+    fun invoke(expiryCheckInterval: Duration = 1.minutes): Flow<List<RedeemCode>> = combine(
         repository.getRedeemCodes(),
-        preferencesRepository.getRedeemedCodes()
-    ) { entities, redeemedCodes ->
+        preferencesRepository.getRedeemedCodes(),
+        ticker(expiryCheckInterval)
+    ) { entities, redeemedCodes, _ ->
         val currentTime = now()
         entities
             .map { it.toRedeemCode(isRedeemed = it.code in redeemedCodes) }
@@ -44,6 +53,13 @@ class RedeemCodeUseCase(
                     .thenBy(nullsLast()) { it.expiresAt }
                     .thenByDescending { it.addedAt }
             )
+    }.distinctUntilChanged()
+
+    private fun ticker(interval: Duration): Flow<Unit> = flow {
+        while (true) {
+            emit(Unit)
+            delay(interval)
+        }
     }
 
     suspend fun updateRedeemCodes(): Result<Unit> = repository.requestAndUpdateRedeemCodesDB()

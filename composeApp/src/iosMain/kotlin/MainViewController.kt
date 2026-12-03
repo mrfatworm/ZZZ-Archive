@@ -1,7 +1,7 @@
 import androidx.compose.ui.window.ComposeUIViewController
 import di.initKoin
-import feature.redeem.notification.PushTopicClient
-import feature.redeem.notification.RedeemNotificationUseCase
+import feature.redeem.data.push.PushTopicClient
+import feature.redeem.domain.RedeemNotificationUseCase
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 import org.koin.dsl.module

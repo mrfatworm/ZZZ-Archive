@@ -3,11 +3,11 @@
  * License: MIT License
  */
 
-package feature.redeem.notification
+package feature.redeem.domain
 
 import feature.redeem.data.database.FakeRedeemCodesDao
+import feature.redeem.data.push.FakePushTopicClient
 import feature.redeem.data.repository.RedeemCodeRepositoryImpl
-import feature.redeem.domain.RedeemCodeUseCase
 import feature.setting.data.FakePreferenceRepository
 import feature.setting.domain.FakeLanguageUseCase
 import kotlin.test.Test

@@ -8,13 +8,13 @@ package feature.redeem.presentation
 import MainDispatcherTest
 import feature.feedback.data.FakeGoogleDocRepository
 import feature.redeem.data.database.FakeRedeemCodesDao
+import feature.redeem.data.push.FakePushTopicClient
 import feature.redeem.data.repository.RedeemCodeRepositoryImpl
 import feature.redeem.domain.RedeemCodeUseCase
+import feature.redeem.domain.RedeemNotificationUseCase
 import feature.redeem.domain.ReportRedeemCodeUseCase
 import feature.redeem.model.RedeemMessage
 import feature.redeem.model.ReportMode
-import feature.redeem.notification.FakePushTopicClient
-import feature.redeem.notification.RedeemNotificationUseCase
 import feature.setting.data.FakePreferenceRepository
 import feature.setting.domain.FakeAppInfoUseCase
 import feature.setting.domain.FakeLanguageUseCase

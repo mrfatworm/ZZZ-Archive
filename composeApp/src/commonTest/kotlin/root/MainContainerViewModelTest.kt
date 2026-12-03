@@ -6,8 +6,8 @@
 package root
 
 import MainDispatcherTest
-import feature.redeem.notification.FakePushTopicClient
-import feature.redeem.notification.RedeemNotificationUseCase
+import feature.redeem.data.push.FakePushTopicClient
+import feature.redeem.domain.RedeemNotificationUseCase
 import feature.setting.data.FakePreferenceRepository
 import feature.setting.domain.FakeLanguageUseCase
 import feature.setting.domain.ThemeUseCase

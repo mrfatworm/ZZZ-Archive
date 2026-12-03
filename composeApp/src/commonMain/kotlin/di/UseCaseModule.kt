@@ -12,9 +12,9 @@ import feature.hoyolab.domain.HoYoLabManageUseCase
 import feature.hoyolab.domain.HoYoLabPreferenceUseCase
 import feature.news.domain.OfficialNewsUseCase
 import feature.redeem.domain.RedeemCodeUseCase
+import feature.redeem.domain.RedeemCodeWatcher
+import feature.redeem.domain.RedeemNotificationUseCase
 import feature.redeem.domain.ReportRedeemCodeUseCase
-import feature.redeem.notification.RedeemCodeWatcher
-import feature.redeem.notification.RedeemNotificationUseCase
 import feature.setting.domain.AppInfoUseCase
 import feature.setting.domain.AppInfoUseCaseImpl
 import feature.setting.domain.LanguageUseCase

@@ -3,7 +3,7 @@
  * License: MIT License
  */
 
-package feature.redeem.notification
+package feature.redeem.data.push
 
 class FakePushTopicClient : PushTopicClient {
     val subscribedTopics = mutableSetOf<String>()

@@ -2,7 +2,7 @@ package root
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import feature.redeem.notification.RedeemNotificationUseCase
+import feature.redeem.domain.RedeemNotificationUseCase
 import feature.setting.domain.ThemeUseCase
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow

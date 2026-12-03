@@ -12,9 +12,13 @@ import feature.redeem.data.repository.RedeemCodeRepositoryImpl
 import feature.setting.data.FakePreferenceRepository
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import network.FakeZzzHttp
 
@@ -82,5 +86,20 @@ class RedeemCodeUseCaseTest {
         useCase.setRedeemed("UNKNOWN", true)
         assertEquals(listOf("SOON", "LATER"), useCase.takeUnannouncedCodes().map { it.code })
         assertEquals(emptyList(), useCase.takeUnannouncedCodes())
+    }
+
+    @Test
+    fun `A code drops off once it expires while the list is observed`() = runTest {
+        var clock = now
+        val ticking =
+            RedeemCodeUseCase(RedeemCodeRepositoryImpl(FakeZzzHttp(), dao), preferences, now = { clock })
+        val lists = mutableListOf<List<String>>()
+        backgroundScope.launch { ticking.invoke().collect { codes -> lists += codes.map { it.code } } }
+        runCurrent()
+        assertEquals(listOf("SOON", "LATER", "UNKNOWN", "ZZZFOREVER"), lists.last())
+        // Past SOON's 23:59 expiry, with no write to the database or preferences in between.
+        clock = Instant.parse("2026-12-03T00:00:00+08:00")
+        advanceTimeBy(61.seconds)
+        assertEquals(listOf("LATER", "UNKNOWN", "ZZZFOREVER"), lists.last())
     }
 }

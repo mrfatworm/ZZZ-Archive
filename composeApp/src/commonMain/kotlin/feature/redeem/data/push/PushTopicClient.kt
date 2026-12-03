@@ -3,7 +3,7 @@
  * License: MIT License
  */
 
-package feature.redeem.notification
+package feature.redeem.data.push
 
 import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -25,7 +25,7 @@ interface PushTopicClient {
     )
 }
 
-/** Desktop has no push channel: it polls instead (see [RedeemCodeWatcher]), so topics are a no-op. */
+/** Desktop has no push channel: it polls instead (see [feature.redeem.domain.RedeemCodeWatcher]), so topics are a no-op. */
 class NoOpPushTopicClient : PushTopicClient {
     override fun subscribe(
         topic: String,

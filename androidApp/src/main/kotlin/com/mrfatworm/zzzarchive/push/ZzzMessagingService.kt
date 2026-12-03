@@ -7,7 +7,7 @@ package com.mrfatworm.zzzarchive.push
 
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
-import feature.redeem.notification.RedeemNotificationUseCase
+import feature.redeem.domain.RedeemNotificationUseCase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob

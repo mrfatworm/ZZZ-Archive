@@ -9,7 +9,7 @@ import android.app.Application
 import com.mrfatworm.zzzarchive.push.AndroidPushTopicClient
 import com.mrfatworm.zzzarchive.push.createRedeemCodesChannel
 import di.initKoin
-import feature.redeem.notification.PushTopicClient
+import feature.redeem.data.push.PushTopicClient
 import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
 

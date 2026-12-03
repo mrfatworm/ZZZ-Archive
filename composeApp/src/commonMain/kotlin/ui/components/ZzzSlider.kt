@@ -13,6 +13,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SliderState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -31,10 +32,11 @@ fun ZzzSlider(
     valueRange: ClosedFloatingPointRange<Float> = 0f..1f
 ) {
     // Material3 1.5 dropped the value-based overload that takes a custom thumb. Keep the slider
-    // controlled by the caller: the state is rebuilt only when the range changes, and its value is
-    // overwritten from `value` on every composition, as the deprecated value-based overload does.
+    // controlled by the caller: the state is rebuilt only when the range changes, and takes the
+    // caller's `value` after each composition, as the deprecated value-based overload does. Done in
+    // a SideEffect, since writing state the composition has just read would invalidate it again.
     val state = remember(steps, valueRange) { SliderState(value, steps, valueRange) }
-    state.value = value
+    SideEffect { state.value = value }
 
     Slider(
         state = state,

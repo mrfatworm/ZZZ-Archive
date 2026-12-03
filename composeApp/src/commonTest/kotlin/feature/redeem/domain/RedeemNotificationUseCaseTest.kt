@@ -3,8 +3,9 @@
  * License: MIT License
  */
 
-package feature.redeem.notification
+package feature.redeem.domain
 
+import feature.redeem.data.push.FakePushTopicClient
 import feature.setting.data.FakePreferenceRepository
 import feature.setting.domain.FakeLanguageUseCase
 import kotlin.test.Test
