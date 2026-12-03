@@ -24,6 +24,8 @@ import feature.news.data.OfficialNewsRepository
 import feature.news.data.OfficialNewsRepositoryImpl
 import feature.pixiv.data.PixivRepository
 import feature.pixiv.data.PixivRepositoryImpl
+import feature.redeem.data.repository.RedeemCodeRepository
+import feature.redeem.data.repository.RedeemCodeRepositoryImpl
 import feature.setting.data.PreferencesRepository
 import feature.setting.data.PreferencesRepositoryImpl
 import feature.setting.data.SystemConfigRepository
@@ -44,6 +46,7 @@ val repositoryModule = module {
     single<HoYoLabConfigRepository> { HoYoLabConfigRepositoryImpl(get(), get()) }
     single<HoYoLabAgentRepository> { HoYoLabAgentRepositoryImpl(get()) }
     single<ForumRepository> { ForumRepositoryImpl(get()) }
+    single<RedeemCodeRepository> { RedeemCodeRepositoryImpl(get(), get()) }
     single<HoYoLabCredentialStore> { KSafeHoYoLabCredentialStore(get()) }
     // Read-only from here on: it exists only so HoYoLabCredentialMigrationUseCase can open the
     // rows written before the credentials moved to the platform key store.

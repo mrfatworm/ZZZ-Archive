@@ -14,7 +14,9 @@ import zzzarchive.composeapp.generated.resources.home
 import zzzarchive.composeapp.generated.resources.ic_help
 import zzzarchive.composeapp.generated.resources.ic_home
 import zzzarchive.composeapp.generated.resources.ic_people
+import zzzarchive.composeapp.generated.resources.ic_redeem
 import zzzarchive.composeapp.generated.resources.ic_setting
+import zzzarchive.composeapp.generated.resources.redeem_codes
 import zzzarchive.composeapp.generated.resources.setting
 import zzzarchive.composeapp.generated.resources.unknown
 
@@ -28,6 +30,11 @@ sealed class MainFlow(val startScreen: Screen) {
     @Serializable
     data object Agent : MainFlow(
         startScreen = Screen.AgentsList
+    )
+
+    @Serializable
+    data object Redeem : MainFlow(
+        startScreen = Screen.RedeemCodes
     )
 
     @Serializable
@@ -54,6 +61,12 @@ private val topAgentDestination = TopDestination(
     textRes = Res.string.agents
 )
 
+private val topRedeemDestination = TopDestination(
+    route = MainFlow.Redeem,
+    iconRes = Res.drawable.ic_redeem,
+    textRes = Res.string.redeem_codes
+)
+
 private val topSettingDestination = TopDestination(
     route = MainFlow.Setting,
     iconRes = Res.drawable.ic_setting,
@@ -64,6 +77,7 @@ val NAV_RAIL_MAIN_FLOW =
     listOf(
         topHomeDestination,
         topAgentDestination,
+        topRedeemDestination,
         topSettingDestination
     )
 
@@ -71,5 +85,6 @@ val NAV_BOTTOM_MAIN_FLOW =
     listOf(
         topHomeDestination,
         topAgentDestination,
+        topRedeemDestination,
         topSettingDestination
     )

@@ -265,5 +265,52 @@
     <string name="sponsorship_description">Dear users,\nThank you for loving ZZZ Archive!\nMaintaining it on platforms costs fees and takes a lot of my time and effort.\nIf it helps you, feel free to support with a small donation via the link below ~ Grateful for your support!</string>
     <string name="buymeacoffee">Buy Me a Coffee</string>
     <string name="ko_fi">Ko-fi</string>
+    <string name="redeem_codes">Codes</string>
+    <string name="redeem_limited">Limited Time</string>
+    <string name="redeem_copy">Copy</string>
+    <string name="redeem_code_copied">Copied %1$s</string>
+    <string name="redeem_open_web">Redeem</string>
+    <string name="redeem_mark_redeemed">Mark as redeemed</string>
+    <string name="redeem_expires_at">Until %1$s</string>
+    <string name="redeem_expiry_unknown">Expiry unknown</string>
+    <plurals name="redeem_days_left">
+        <item quantity="one">%1$d day left</item>
+        <item quantity="other">%1$d days left</item>
+    </plurals>
+    <plurals name="redeem_hours_left">
+        <item quantity="one">%1$d hour left</item>
+        <item quantity="other">%1$d hours left</item>
+    </plurals>
+    <string name="redeem_less_than_an_hour_left">Less than an hour left</string>
+    <string name="redeem_server_only">%1$s server only</string>
+    <string name="redeem_no_codes">No redeem codes right now</string>
+    <string name="redeem_load_failed">Unable to load redeem codes</string>
+    <string name="redeem_report">Report</string>
+    <string name="redeem_report_title">Report a redeem code</string>
+    <string name="redeem_report_type_invalid">Not working</string>
+    <string name="redeem_report_type_new">New code</string>
+    <string name="redeem_report_invalid_description">Pick the codes that no longer work in the game. I’ll check them and update the list.</string>
+    <string name="redeem_report_new_description">Share a code that isn’t on the list yet. I’ll check it and add it.</string>
+    <string name="redeem_report_code_hint">Redeem code</string>
+    <string name="redeem_report_note_hint">Rewards or source (optional)</string>
+    <string name="redeem_report_code_invalid_format">Codes only contain letters and digits</string>
+    <string name="redeem_report_code_already_listed">This code is already on the list</string>
+    <string name="redeem_report_submit">Send</string>
+    <string name="redeem_report_sent">Report sent, thank you!</string>
+    <string name="redeem_report_failed">Couldn’t send the report, please try again</string>
+    <string name="redeem_notify_turn_on">Notify me about new codes</string>
+    <string name="redeem_notify_turn_off">Stop new-code notifications</string>
+    <string name="redeem_notify_on_message">You’ll be notified when new codes appear</string>
+    <string name="redeem_notify_off_message">New-code notifications are off</string>
+    <string name="redeem_notify_failed">Couldn’t change notifications, please try again later</string>
+    <string name="redeem_notify_permission_denied">Allow notifications for ZZZ Archive in system settings first</string>
+    <string name="redeem_notification_title">New redeem codes</string>
+    <string name="reward_polychrome">Polychrome</string>
+    <string name="reward_dennies">Dennies</string>
+    <string name="reward_senior_investigator_log">Senior Investigator Log</string>
+    <string name="reward_w_engine_energy_module">W-Engine Energy Module</string>
+    <string name="reward_official_investigator_log">Official Investigator Log</string>
+    <string name="reward_w_engine_power_supply">W-Engine Power Supply</string>
+    <string name="reward_bangboo_algorithm_module">Bangboo Algorithm Module</string>
 
 </resources>

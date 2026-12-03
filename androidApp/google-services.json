@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "623708171548",
+    "project_id": "zzz-archive",
+    "storage_bucket": "zzz-archive.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:623708171548:android:8a3142230ba5fafcc91ed9",
+        "android_client_info": {
+          "package_name": "com.mrfatworm.zzzarchive"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyANn8DcvpguPTAumFzWpyYjqQ42WFz3FpQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:623708171548:android:d2be22f9d9d4e590c91ed9",
+        "android_client_info": {
+          "package_name": "com.mrfatworm.zzzarchive.dev"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyANn8DcvpguPTAumFzWpyYjqQ42WFz3FpQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -265,5 +265,50 @@
     <string name="sponsorship_description">ユーザーの皆様へ\nZZZ Archiveをご愛用いただきありがとうございます！\n各プラットフォームでの維持には費用がかかり、多くの時間と労力を費やしています。\nもしお役に立てましたら、下記リンクから少額のご支援をいただけると幸いです。ご支援に感謝いたします！</string>
     <string name="buymeacoffee">Buy Me a Coffee</string>
     <string name="ko_fi">Ko-fi</string>
+    <string name="redeem_codes">コード</string>
+    <string name="redeem_limited">期間限定</string>
+    <string name="redeem_copy">コピー</string>
+    <string name="redeem_code_copied">%1$s をコピーしました</string>
+    <string name="redeem_open_web">引き換える</string>
+    <string name="redeem_mark_redeemed">引き換え済みにする</string>
+    <string name="redeem_expires_at">%1$s まで</string>
+    <string name="redeem_expiry_unknown">期限未発表</string>
+    <plurals name="redeem_days_left">
+        <item quantity="other">残り %1$d 日</item>
+    </plurals>
+    <plurals name="redeem_hours_left">
+        <item quantity="other">残り %1$d 時間</item>
+    </plurals>
+    <string name="redeem_less_than_an_hour_left">残り 1 時間未満</string>
+    <string name="redeem_server_only">%1$s サーバー限定</string>
+    <string name="redeem_no_codes">現在利用できるコードはありません</string>
+    <string name="redeem_load_failed">コードを読み込めませんでした</string>
+    <string name="redeem_report">報告</string>
+    <string name="redeem_report_title">引き換えコードを報告</string>
+    <string name="redeem_report_type_invalid">使えないコード</string>
+    <string name="redeem_report_type_new">新しいコード</string>
+    <string name="redeem_report_invalid_description">ゲーム内で引き換えられなくなったコードを選んでください。確認後、リストを更新します。</string>
+    <string name="redeem_report_new_description">リストにまだないコードを教えてください。確認後、リストに追加します。</string>
+    <string name="redeem_report_code_hint">引き換えコード</string>
+    <string name="redeem_report_note_hint">報酬や情報源（任意）</string>
+    <string name="redeem_report_code_invalid_format">コードは英字と数字のみです</string>
+    <string name="redeem_report_code_already_listed">このコードはすでにリストにあります</string>
+    <string name="redeem_report_submit">送信</string>
+    <string name="redeem_report_sent">報告を送信しました。ありがとうございます！</string>
+    <string name="redeem_report_failed">報告を送信できませんでした。もう一度お試しください</string>
+    <string name="redeem_notify_turn_on">新しいコードを通知する</string>
+    <string name="redeem_notify_turn_off">新しいコードの通知をオフにする</string>
+    <string name="redeem_notify_on_message">新しいコードが追加されたらお知らせします</string>
+    <string name="redeem_notify_off_message">新しいコードの通知をオフにしました</string>
+    <string name="redeem_notify_failed">通知設定を変更できませんでした。しばらくしてからお試しください</string>
+    <string name="redeem_notify_permission_denied">先にシステム設定で ZZZ Archive の通知を許可してください</string>
+    <string name="redeem_notification_title">新しい引き換えコード</string>
+    <string name="reward_polychrome">ポリクローム</string>
+    <string name="reward_dennies">ディニー</string>
+    <string name="reward_senior_investigator_log">ベテラン調査員の記録</string>
+    <string name="reward_w_engine_energy_module">音動機用エネルギーモジュール</string>
+    <string name="reward_official_investigator_log">正式調査員の記録</string>
+    <string name="reward_w_engine_power_supply">周波数変換型音動機電源</string>
+    <string name="reward_bangboo_algorithm_module">ボンプ用アルゴリズムモジュール</string>
 
 </resources>

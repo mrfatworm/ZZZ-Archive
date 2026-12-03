@@ -13,6 +13,8 @@ import feature.cover.model.CoverImageListResponse
 import feature.cover.model.stubCoverImageResponse
 import feature.home.model.AssetVersionResponse
 import feature.home.model.stubAssetVersionResponse
+import feature.redeem.model.RedeemCodesResponse
+import feature.redeem.model.stubRedeemCodesResponse
 
 class FakeZzzHttp : ZzzHttp {
     private var isError = false
@@ -43,5 +45,13 @@ class FakeZzzHttp : ZzzHttp {
         throw Exception()
     } else {
         stubAgentsListResponse
+    }
+
+    var redeemCodesResponse = stubRedeemCodesResponse
+
+    override suspend fun requestRedeemCodes(): RedeemCodesResponse = if (isError) {
+        throw Exception()
+    } else {
+        redeemCodesResponse
     }
 }

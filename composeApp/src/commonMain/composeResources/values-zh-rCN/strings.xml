@@ -265,5 +265,50 @@
     <string name="sponsorship_description">亲爱的用户，谢谢你喜欢 ZZZ Archie！\n维持上架与更新需要平台费用，也花费我不少精力。\n若你觉得有帮助，欢迎点下方链接小额赞助，让我继续努力～ 感谢你的支持！</string>
     <string name="buymeacoffee">Buy Me a Coffee</string>
     <string name="ko_fi">Ko-fi</string>
+    <string name="redeem_codes">兑换码</string>
+    <string name="redeem_limited">限时</string>
+    <string name="redeem_copy">复制</string>
+    <string name="redeem_code_copied">已复制 %1$s</string>
+    <string name="redeem_open_web">前往兑换</string>
+    <string name="redeem_mark_redeemed">标记为已兑换</string>
+    <string name="redeem_expires_at">截止 %1$s</string>
+    <string name="redeem_expiry_unknown">截止时间未公布</string>
+    <plurals name="redeem_days_left">
+        <item quantity="other">剩 %1$d 天</item>
+    </plurals>
+    <plurals name="redeem_hours_left">
+        <item quantity="other">剩 %1$d 小时</item>
+    </plurals>
+    <string name="redeem_less_than_an_hour_left">剩不到 1 小时</string>
+    <string name="redeem_server_only">仅限 %1$s 服务器</string>
+    <string name="redeem_no_codes">目前没有可用的兑换码</string>
+    <string name="redeem_load_failed">无法加载兑换码</string>
+    <string name="redeem_report">反馈</string>
+    <string name="redeem_report_title">反馈兑换码</string>
+    <string name="redeem_report_type_invalid">无效的兑换码</string>
+    <string name="redeem_report_type_new">新的兑换码</string>
+    <string name="redeem_report_invalid_description">选择在游戏中已经无法兑换的兑换码，确认后会尽快更新列表。</string>
+    <string name="redeem_report_new_description">分享还没列在列表上的兑换码，确认后会加入列表。</string>
+    <string name="redeem_report_code_hint">兑换码</string>
+    <string name="redeem_report_note_hint">奖励或来源（选填）</string>
+    <string name="redeem_report_code_invalid_format">兑换码只会有英文字母和数字</string>
+    <string name="redeem_report_code_already_listed">这个兑换码已经在列表上了</string>
+    <string name="redeem_report_submit">发送</string>
+    <string name="redeem_report_sent">已发送反馈，谢谢！</string>
+    <string name="redeem_report_failed">反馈发送失败，请再试一次</string>
+    <string name="redeem_notify_turn_on">开启新兑换码通知</string>
+    <string name="redeem_notify_turn_off">关闭新兑换码通知</string>
+    <string name="redeem_notify_on_message">有新的兑换码时会通知你</string>
+    <string name="redeem_notify_off_message">已关闭新兑换码通知</string>
+    <string name="redeem_notify_failed">无法更改通知设置，请稍后再试</string>
+    <string name="redeem_notify_permission_denied">请先到系统设置允许 ZZZ Archive 发送通知</string>
+    <string name="redeem_notification_title">新的兑换码</string>
+    <string name="reward_polychrome">菲林</string>
+    <string name="reward_dennies">丁尼</string>
+    <string name="reward_senior_investigator_log">资深调查员记录</string>
+    <string name="reward_w_engine_energy_module">音擎能源模块</string>
+    <string name="reward_official_investigator_log">正式调查员记录</string>
+    <string name="reward_w_engine_power_supply">变频音擎电源</string>
+    <string name="reward_bangboo_algorithm_module">邦布算法模块</string>
 
 </resources>

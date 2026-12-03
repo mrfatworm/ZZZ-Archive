@@ -1,0 +1,4 @@
+<resources>
+    <string name="redeem_codes_channel_name">兌換碼</string>
+    <string name="redeem_codes_channel_description">有新的兌換碼時通知</string>
+</resources>

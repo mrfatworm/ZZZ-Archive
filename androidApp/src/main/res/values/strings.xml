@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">ZZZ Archive</string>
+    <string name="redeem_codes_channel_name">Redeem codes</string>
+    <string name="redeem_codes_channel_description">New redeem codes as they are announced</string>
 </resources>

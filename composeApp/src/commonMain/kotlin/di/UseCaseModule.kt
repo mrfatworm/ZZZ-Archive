@@ -11,6 +11,10 @@ import feature.hoyolab.domain.HoYoLabCredentialMigrationUseCase
 import feature.hoyolab.domain.HoYoLabManageUseCase
 import feature.hoyolab.domain.HoYoLabPreferenceUseCase
 import feature.news.domain.OfficialNewsUseCase
+import feature.redeem.domain.RedeemCodeUseCase
+import feature.redeem.domain.ReportRedeemCodeUseCase
+import feature.redeem.notification.RedeemCodeWatcher
+import feature.redeem.notification.RedeemNotificationUseCase
 import feature.setting.domain.AppInfoUseCase
 import feature.setting.domain.AppInfoUseCaseImpl
 import feature.setting.domain.LanguageUseCase
@@ -39,4 +43,8 @@ val useCaseModule = module {
     single<HoYoLabPreferenceUseCase> { HoYoLabPreferenceUseCase(get()) }
     single<GameRecordUseCase> { GameRecordUseCase(get(), get(), get(), get(), get()) }
     single<ForumUseCase> { ForumUseCase(get()) }
+    single<RedeemCodeUseCase> { RedeemCodeUseCase(get(), get()) }
+    single<ReportRedeemCodeUseCase> { ReportRedeemCodeUseCase(get(), get(), get()) }
+    single<RedeemNotificationUseCase> { RedeemNotificationUseCase(get(), get(), get()) }
+    single<RedeemCodeWatcher> { RedeemCodeWatcher(get(), get()) }
 }

@@ -174,6 +174,12 @@ are built only through `assetUrl(path)` in `network/AssetUrl.kt`, so the host li
 jsDelivr caches a branch reference for hours, so a push to the asset repo does not show up at once;
 the asset repo has to purge the changed paths for it to.
 
+The one exception is `Api/RedeemCodes.json`, read from `raw.githubusercontent.com` through
+`ZzzConfig.REDEEM_CODES_URL`. It changes several times an hour around a livestream, and jsDelivr
+throttles purging the same file again within about 15 minutes; even successful purges were seen to
+keep serving the old list. Raw caches it for at most 5 minutes, and the file is a few KB. The asset
+repo's notify job pushes new codes to the app through FCM only once raw serves them.
+
 ### DI (Koin)
 
 `initKoin()` in `di/InitKoin.kt` registers six modules: `platformModule` (an `expect val`,

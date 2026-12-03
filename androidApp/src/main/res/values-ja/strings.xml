@@ -1,0 +1,4 @@
+<resources>
+    <string name="redeem_codes_channel_name">引き換えコード</string>
+    <string name="redeem_codes_channel_description">新しい引き換えコードのお知らせ</string>
+</resources>

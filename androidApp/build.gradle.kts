@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.kotlinter)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.google.services)
 }
 
 dependencies {
@@ -15,6 +16,8 @@ dependencies {
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.cryptography.provider.jdk)
     implementation(libs.compose.uiToolingPreview)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.messaging)
     debugImplementation(libs.compose.uiTooling)
 }
 

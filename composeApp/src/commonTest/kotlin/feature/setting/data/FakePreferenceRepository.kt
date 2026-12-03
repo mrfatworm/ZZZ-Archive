@@ -6,6 +6,7 @@
 package feature.setting.data
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 import utils.Language
 
@@ -17,6 +18,12 @@ class FakePreferenceRepository(
     private var hoYoLabCredentialsMigrated: Boolean = false
 ) : PreferencesRepository {
     private var language = Language.English.code
+
+    /** A StateFlow rather than a one-shot flow, so a test sees the change a toggle makes. */
+    val redeemedCodes = MutableStateFlow<Set<String>>(emptySet())
+    val redeemNotificationEnabled = MutableStateFlow(false)
+    val redeemPushTopic = MutableStateFlow("")
+    val announcedRedeemCodes = MutableStateFlow<Set<String>?>(null)
 
     override fun getIsDarkTheme(): Flow<Boolean> = flow {
         emit(isDarkTheme)
@@ -64,6 +71,33 @@ class FakePreferenceRepository(
 
     override suspend fun setHoYoLabCredentialsMigrated(value: Boolean) {
         hoYoLabCredentialsMigrated = value
+    }
+
+    override fun getRedeemedCodes(): Flow<Set<String>> = redeemedCodes
+
+    override suspend fun setCodeRedeemed(
+        code: String,
+        isRedeemed: Boolean
+    ) {
+        redeemedCodes.value = if (isRedeemed) redeemedCodes.value + code else redeemedCodes.value - code
+    }
+
+    override fun getRedeemNotificationEnabled(): Flow<Boolean> = redeemNotificationEnabled
+
+    override suspend fun setRedeemNotificationEnabled(value: Boolean) {
+        redeemNotificationEnabled.value = value
+    }
+
+    override fun getRedeemPushTopic(): Flow<String> = redeemPushTopic
+
+    override suspend fun setRedeemPushTopic(value: String) {
+        redeemPushTopic.value = value
+    }
+
+    override fun getAnnouncedRedeemCodes(): Flow<Set<String>?> = announcedRedeemCodes
+
+    override suspend fun setAnnouncedRedeemCodes(value: Set<String>) {
+        announcedRedeemCodes.value = value
     }
 
     override suspend fun clear() {

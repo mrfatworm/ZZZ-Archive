@@ -6,6 +6,7 @@ import feature.home.presentation.HomeViewModel
 import feature.hoyolab.presentation.HoYoLabSyncViewModel
 import feature.hoyolab.presentation.MyAgentDetailViewModel
 import feature.hoyolab.presentation.MyAgentsListViewModel
+import feature.redeem.presentation.RedeemCodesViewModel
 import feature.setting.presentation.SettingViewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
@@ -22,4 +23,5 @@ val viewModelModule = module {
     viewModelOf(::HoYoLabSyncViewModel)
     viewModelOf(::MyAgentsListViewModel)
     viewModelOf(::MyAgentDetailViewModel)
+    viewModelOf(::RedeemCodesViewModel)
 }

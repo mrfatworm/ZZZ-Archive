@@ -15,6 +15,7 @@ import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -35,6 +36,7 @@ import ui.components.navigation.ZzzArchiveNavigationRail
 import ui.navigation.NAV_BOTTOM_MAIN_FLOW
 import ui.navigation.NAV_RAIL_MAIN_FLOW
 import ui.navigation.NavActions
+import ui.navigation.PendingNavigation
 import ui.navigation.graph.MainNavGraph
 import ui.theme.AppTheme
 import ui.utils.AdaptiveLayoutType
@@ -54,6 +56,13 @@ fun MainContainer(rootNavActions: NavActions) {
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val viewModel: MainContainerViewModel = koinViewModel()
     val isDark by viewModel.isDark.collectAsStateWithLifecycle()
+    val pendingDestination by PendingNavigation.destination.collectAsStateWithLifecycle()
+    LaunchedEffect(pendingDestination) {
+        pendingDestination?.let {
+            mainFunNavActions.navigationToMainScreen(it)
+            PendingNavigation.consume()
+        }
+    }
     ModalNavigationDrawer(
         drawerContent = {
             ModalNavigationDrawerContent(

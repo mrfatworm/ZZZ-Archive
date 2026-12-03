@@ -6,9 +6,13 @@
 package root
 
 import MainDispatcherTest
+import feature.redeem.notification.FakePushTopicClient
+import feature.redeem.notification.RedeemNotificationUseCase
 import feature.setting.data.FakePreferenceRepository
+import feature.setting.domain.FakeLanguageUseCase
 import feature.setting.domain.ThemeUseCase
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.first
@@ -18,7 +22,12 @@ class MainContainerViewModelTest : MainDispatcherTest() {
     // below to prove that `onStart` actually observed it.
     private val preferencesRepository = FakePreferenceRepository(isDarkTheme = false)
     private val themeUseCase = ThemeUseCase(preferencesRepository)
-    private val viewModel = MainContainerViewModel(themeUseCase)
+    private val pushClient = FakePushTopicClient()
+    private val viewModel =
+        MainContainerViewModel(
+            themeUseCase,
+            RedeemNotificationUseCase(preferencesRepository, pushClient, FakeLanguageUseCase(), isLive = false)
+        )
 
     @Test
     fun `Init Data Success`() = runViewModelTest {
@@ -30,5 +39,16 @@ class MainContainerViewModelTest : MainDispatcherTest() {
     fun `Set Dark Theme`() = runViewModelTest {
         viewModel.setIsDarkTheme(true)
         assertTrue(preferencesRepository.getIsDarkTheme().first())
+    }
+
+    @Test
+    fun `Launch syncs the redeem-code push topic`() = runViewModelTest {
+        // Turned on earlier, but the subscribe never went through (e.g. offline).
+        preferencesRepository.redeemNotificationEnabled.value = true
+        MainContainerViewModel(
+            themeUseCase,
+            RedeemNotificationUseCase(preferencesRepository, pushClient, FakeLanguageUseCase(), isLive = false)
+        )
+        assertEquals(setOf("redeem_codes_en_dev"), pushClient.subscribedTopics)
     }
 }

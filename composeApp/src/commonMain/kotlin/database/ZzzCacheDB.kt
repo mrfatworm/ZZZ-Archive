@@ -12,6 +12,8 @@ import feature.agent.data.database.AgentsListDao
 import feature.agent.data.database.AgentsListItemEntity
 import feature.cover.data.database.CoverImageListItemEntity
 import feature.cover.data.database.CoverImagesListDao
+import feature.redeem.data.database.RedeemCodeEntity
+import feature.redeem.data.database.RedeemCodesDao
 
 /**
  * Everything here is a cache of the ZZZ-Archive-Asset repo and can be re-downloaded, which is why
@@ -19,14 +21,16 @@ import feature.cover.data.database.CoverImagesListDao
  * needs a hand-written migration. Only add an entity here if losing its rows is harmless.
  */
 @Database(
-    entities = [AgentsListItemEntity::class, CoverImageListItemEntity::class],
-    version = 1
+    entities = [AgentsListItemEntity::class, CoverImageListItemEntity::class, RedeemCodeEntity::class],
+    version = 2
 )
 @ConstructedBy(ZzzCacheDBConstructor::class)
 abstract class ZzzCacheDB : RoomDatabase() {
     abstract val agentsListDao: AgentsListDao
 
     abstract val coverImagesListDao: CoverImagesListDao
+
+    abstract val redeemCodesDao: RedeemCodesDao
 
     companion object {
         const val DATABASE_NAME = "zzz_cache.db"

@@ -9,6 +9,8 @@ import database.RoomDatabaseFactory
 import datastore.DataStoreFactory
 import eu.anifantakis.lib.ksafe.KSafe
 import eu.anifantakis.lib.ksafe.KSafeConfig
+import feature.redeem.notification.NoOpPushTopicClient
+import feature.redeem.notification.PushTopicClient
 import io.ktor.client.engine.okhttp.OkHttp
 import network.ForumHttp
 import network.ForumHttpImpl
@@ -32,6 +34,7 @@ import utils.share.ImageShareHandlerImpl
 actual val platformModule =
     module {
         single<AppActionsUseCase> { AppActionsUseCaseImpl() }
+        single<PushTopicClient> { NoOpPushTopicClient() }
         single<ImageShareHandler> { ImageShareHandlerImpl() }
         singleOf(::RoomDatabaseFactory)
         singleOf(::DataStoreFactory)

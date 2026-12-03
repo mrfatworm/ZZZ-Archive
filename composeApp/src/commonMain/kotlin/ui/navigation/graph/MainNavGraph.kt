@@ -15,6 +15,7 @@ import ui.navigation.MainFlow
 import ui.navigation.NavActions
 import ui.navigation.graph.app.agentNavGraph
 import ui.navigation.graph.app.homeNavGraph
+import ui.navigation.graph.app.redeemNavGraph
 import ui.navigation.graph.app.settingNavGraph
 
 @Composable
@@ -33,6 +34,7 @@ fun MainNavGraph(
     ) {
         homeNavGraph(navActions)
         agentNavGraph(navActions)
+        redeemNavGraph(navActions)
         settingNavGraph(navActions)
     }
 }

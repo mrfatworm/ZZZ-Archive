@@ -1,6 +1,7 @@
 package com.mrfatworm.zzzarchive
 
 import ZzzArchiveApp
+import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -14,6 +15,7 @@ import feature.setting.data.PreferencesRepository
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
+import ui.navigation.PendingNavigation
 import utils.changePlatformLanguage
 
 class MainActivity : ComponentActivity() {
@@ -31,10 +33,24 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleNotificationTap(intent)
+    }
+
+    /**
+     * A push the system showed puts its data fields in the launch intent's extras; one shown by
+     * [com.mrfatworm.zzzarchive.push.showRedeemCodesNotification] carries the same key.
+     */
+    private fun handleNotificationTap(intent: Intent?) {
+        PendingNavigation.openScreen(intent?.getStringExtra(PendingNavigation.SCREEN_KEY))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         installSplashScreen()
         enableEdgeToEdge()
+        handleNotificationTap(intent)
         setContent {
             ZzzArchiveApp()
         }

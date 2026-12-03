@@ -14,6 +14,7 @@ import feature.feedback.presentation.FeedbackScreen
 import feature.hoyolab.presentation.HoYoLabSyncScreen
 import feature.hoyolab.presentation.MyAgentDetailScreen
 import feature.hoyolab.presentation.MyAgentsListScreen
+import feature.redeem.presentation.RedeemCodesScreen
 import feature.setting.presentation.SettingScreen
 import ui.navigation.NavActions
 import ui.navigation.Screen
@@ -39,6 +40,10 @@ fun NavGraphBuilder.sharedNavGraph(navActions: NavActions) {
                 navActions.back()
             }
         )
+    }
+
+    composable<Screen.RedeemCodes> {
+        RedeemCodesScreen()
     }
 
     composable<Screen.Setting> {

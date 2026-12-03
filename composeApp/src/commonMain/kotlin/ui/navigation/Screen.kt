@@ -19,6 +19,9 @@ sealed interface Screen {
     data class AgentDetail(val id: Int) : Screen
 
     @Serializable
+    data object RedeemCodes : Screen
+
+    @Serializable
     data object Setting : Screen
 
     @Serializable

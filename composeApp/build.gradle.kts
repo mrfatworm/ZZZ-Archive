@@ -75,6 +75,7 @@ kotlin {
         androidMain.dependencies {
             implementation(libs.ktor.client.okhttp)
             implementation(libs.androidx.core)
+            implementation(libs.androidx.activity.compose)
             implementation(libs.compose.uiToolingPreview)
         }
 
@@ -126,7 +127,14 @@ val isLive = project.extra["zzzVariant"] == "Live"
 
 // The ZZZ-Archive-Asset repo served through jsDelivr's GitHub CDN rather than
 // raw.githubusercontent.com, which throttles large files. Live reads the repo's main, Dev its dev.
-val assetRepoUrl = "https://cdn.jsdelivr.net/gh/mrfatworm/ZZZ-Archive-Asset@" + if (isLive) "main" else "dev"
+val assetBranch = if (isLive) "main" else "dev"
+val assetRepoUrl = "https://cdn.jsdelivr.net/gh/mrfatworm/ZZZ-Archive-Asset@$assetBranch"
+
+// The one exception: the redeem-code list changes several times an hour around a livestream, and
+// jsDelivr caches a branch for 12 hours and throttles repeated purges. raw.githubusercontent.com
+// caches for at most 5 minutes, and the file is a few KB, well clear of its large-file throttling.
+val redeemCodesUrl =
+    "https://raw.githubusercontent.com/mrfatworm/ZZZ-Archive-Asset/$assetBranch/Api/RedeemCodes.json"
 
 buildConfig {
     packageName = libs.versions.zzzPackageId.get()
@@ -134,6 +142,8 @@ buildConfig {
 
     buildConfigField<String>("ASSET_URL", "$assetRepoUrl/Asset")
     buildConfigField<String>("API_URL", "$assetRepoUrl/Api")
+    buildConfigField<String>("REDEEM_CODES_URL", redeemCodesUrl)
+    buildConfigField<Boolean>("IS_LIVE", isLive)
     buildConfigField<String>(
         "VERSION",
         if (isLive) zzzVersionName else "$zzzVersionName-Beta"

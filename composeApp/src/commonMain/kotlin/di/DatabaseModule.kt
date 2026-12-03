@@ -26,5 +26,6 @@ val databaseModule = module {
     }
     single { get<ZzzCacheDB>().agentsListDao }
     single { get<ZzzCacheDB>().coverImagesListDao }
+    single { get<ZzzCacheDB>().redeemCodesDao }
     single { get<HoYoLabAccountDB>().hoYoLabAccountDao }
 }
