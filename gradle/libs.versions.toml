@@ -16,6 +16,7 @@ kotlin = "2.5.0"
 kotlinx-coroutines = "1.11.0"
 kotlin-datetime = "0.8.0"
 firebase-bom = "35.2.0"
+flatlaf = "3.7.2"
 google-services = "4.6.0"
 kotlinter = "5.7.0"
 koin = "4.2.2"
@@ -85,6 +86,9 @@ ksafe = { module = "eu.anifantakis:ksafe", version.ref = "ksafe" }
 
 #=== Okio
 okio = { module = "com.squareup.okio:okio", version.ref = "okio" }
+
+#=== FlatLaf
+flatlaf = { module = "com.formdev:flatlaf", version.ref = "flatlaf" }
 
 #=== Cryptography
 cryptography-core = { module = "dev.whyoleg.cryptography:cryptography-core", version.ref = "cryptography"}

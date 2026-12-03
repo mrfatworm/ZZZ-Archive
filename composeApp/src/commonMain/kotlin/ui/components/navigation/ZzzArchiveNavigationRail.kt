@@ -61,6 +61,8 @@ fun ZzzArchiveNavigationRail(
     Column(
         modifier
             .background(color = AppTheme.colors.surfaceContainer, shape = AppTheme.shape.r200)
+            // The rail runs up under a desktop title bar, so the macOS traffic lights sit on it.
+            .padding(top = AppTheme.windowTopInset)
             .widthIn(min = 80.dp)
             .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Start))
             .padding(verticalSafePadding())

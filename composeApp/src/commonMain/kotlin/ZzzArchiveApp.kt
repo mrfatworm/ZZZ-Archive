@@ -6,6 +6,8 @@
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.panpf.sketch.SingletonSketch
 import org.jetbrains.compose.resources.stringResource
@@ -19,13 +21,21 @@ import utils.newSketch
 import zzzarchive.composeapp.generated.resources.Res
 import zzzarchive.composeapp.generated.resources.hoyolab_account_relink_required
 
+/**
+ * @param windowTopInset See [AppTheme.windowTopInset].
+ * @param windowOverlay Desktop's window title bar, laid over the app inside the theme so it can take
+ * the app's colors. Mobile has none.
+ */
 @Composable
-fun ZzzArchiveApp() {
+fun ZzzArchiveApp(
+    windowTopInset: Dp = 0.dp,
+    windowOverlay: @Composable () -> Unit = {}
+) {
     // Initialize the Sketch image loader singleton
     SingletonSketch.setSafe { context ->
         newSketch(context)
     }
-    ZzzArchiveTheme {
+    ZzzArchiveTheme(windowTopInset = windowTopInset, windowOverlay = windowOverlay) {
         val viewModel: InitViewModel = koinViewModel()
         val uiState by viewModel.uiState.collectAsStateWithLifecycle()
         val themeController = AppTheme.themeController

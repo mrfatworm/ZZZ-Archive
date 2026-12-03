@@ -64,6 +64,7 @@ fun ModalNavigationDrawerContent(
                 .clip(AppTheme.shape.r200)
                 .widthIn(min = navigationDrawerMinWidth, max = navigationDrawerMaxWidth)
                 .background(AppTheme.colors.surfaceContainer)
+                .padding(top = AppTheme.windowTopInset)
                 .padding(horizontal = AppTheme.spacing.s400)
                 .padding(verticalSafePadding())
     ) {

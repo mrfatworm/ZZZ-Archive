@@ -19,6 +19,8 @@ dependencies {
     implementation(libs.kotlinx.coroutines.swing)
     implementation(libs.cryptography.provider.jdk)
     implementation(libs.compose.uiToolingPreview)
+    // Windows/Linux draw their title bar through FlatLaf so it can take the app theme's colors.
+    implementation(libs.flatlaf)
 }
 val zzzPackageId = libs.versions.zzzPackageId.get()
 val isLive = project.extra["zzzVariant"] == "Live"

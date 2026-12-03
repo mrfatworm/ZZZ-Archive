@@ -91,7 +91,8 @@ fun GalleryFullScreenDialog(
             )
         }
         ZzzIconButton(
-            modifier = Modifier.padding(AppTheme.spacing.s400),
+            // The dialog spans the whole window, so on desktop it has to clear the title bar too.
+            modifier = Modifier.padding(top = AppTheme.windowTopInset).padding(AppTheme.spacing.s400),
             iconRes = Res.drawable.ic_close,
             contentDescriptionRes = Res.string.close,
             onClick = onDismiss

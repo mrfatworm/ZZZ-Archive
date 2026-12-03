@@ -135,6 +135,8 @@ fun MyAgentShareDialog(
                 Modifier
                     .fillMaxSize()
                     .background(AppTheme.colors.surface)
+                    // The dialog spans the whole window, so on desktop it has to clear the title bar too.
+                    .padding(top = AppTheme.windowTopInset)
                     .padding(horizontalSafePadding())
                     .padding(verticalSafePadding()),
             verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.s300)

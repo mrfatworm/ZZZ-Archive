@@ -21,6 +21,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import ui.utils.AdaptiveLayoutType
 import ui.utils.ContentType
 import ui.utils.SnackbarController
@@ -78,6 +80,7 @@ private val LocalThemeController = staticCompositionLocalOf<ThemeController> {
 val LocalSnackbarController = staticCompositionLocalOf<SnackbarController> {
     error("No SnackbarController provided")
 }
+private val LocalWindowTopInset = staticCompositionLocalOf { 0.dp }
 
 @Stable
 object AppTheme {
@@ -124,10 +127,27 @@ object AppTheme {
     val uiScale: Float
         @Composable @ReadOnlyComposable
         get() = themeController.uiScale.value
+
+    /**
+     * Height of the window's title bar where the app draws underneath it (macOS on desktop), 0
+     * elsewhere. Whatever sits at the top of the window has to keep its controls below this.
+     */
+    val windowTopInset: Dp
+        @Composable @ReadOnlyComposable
+        get() = LocalWindowTopInset.current
 }
 
+/**
+ * @param windowTopInset See [AppTheme.windowTopInset].
+ * @param windowOverlay Drawn over [content] inside the theme, so desktop can lay its title bar over
+ * the top of the window and still read the theme's colors. Mobile has none.
+ */
 @Composable
-fun ZzzArchiveTheme(content: @Composable () -> Unit) {
+fun ZzzArchiveTheme(
+    windowTopInset: Dp = 0.dp,
+    windowOverlay: @Composable () -> Unit = {},
+    content: @Composable () -> Unit
+) {
     val adaptiveLayoutType = remember { mutableStateOf(AdaptiveLayoutType.Compact) }
     val contentType = remember { mutableStateOf(ContentType.Single) }
 
@@ -159,7 +179,8 @@ fun ZzzArchiveTheme(content: @Composable () -> Unit) {
         LocalContentType provides contentType.value,
         LocalThemeController provides themeController,
         LocalSnackbarController provides snackbarController,
-        LocalUriHandler provides safeUriHandler
+        LocalUriHandler provides safeUriHandler,
+        LocalWindowTopInset provides windowTopInset
     ) {
         Box(
             modifier =
@@ -168,6 +189,7 @@ fun ZzzArchiveTheme(content: @Composable () -> Unit) {
                     .background(color = AppTheme.colors.surface)
         ) {
             content()
+            windowOverlay()
             SnackbarHost(
                 hostState = snackbarController.snackbarHostState,
                 modifier = Modifier

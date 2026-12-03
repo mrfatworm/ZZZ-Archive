@@ -25,6 +25,7 @@ import zzzarchive.composeapp.generated.resources.redeem_notification_title
 
 fun main() {
     configureSQLiteDriver()
+    setupWindowDecorations()
     initKoin()
     application {
         RedeemCodeNotifications()
@@ -35,7 +36,11 @@ fun main() {
             icon = painterResource(Res.drawable.img_logo)
         ) {
             window.minimumSize = Dimension(400, 300)
-            ZzzArchiveApp()
+            window.extendContentIntoTitleBar()
+            ZzzArchiveApp(
+                windowTopInset = windowTopInset,
+                windowOverlay = { WindowTitleBar() }
+            )
         }
     }
 }
