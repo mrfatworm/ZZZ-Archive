@@ -68,7 +68,7 @@ class InitViewModel(
      */
     private suspend fun observeLanguage() {
         languageUseCase.getLanguage().collect { language ->
-            changePlatformLanguage(language.code)
+            changePlatformLanguage(language.code, languageUseCase.isFollowingSystem().first())
             _uiState.update {
                 it.copy(language = language, isLanguageSwitched = it.language != null)
             }

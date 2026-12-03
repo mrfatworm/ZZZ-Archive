@@ -10,27 +10,16 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import androidx.lifecycle.lifecycleScope
-import feature.setting.data.PreferencesRepository
-import kotlinx.coroutines.flow.firstOrNull
-import kotlinx.coroutines.launch
-import org.koin.android.ext.android.inject
 import ui.navigation.PendingNavigation
-import utils.changePlatformLanguage
+import utils.restorePickedLanguage
 
 class MainActivity : ComponentActivity() {
 
-    private val preferencesRepository: PreferencesRepository by inject()
-
     override fun onConfigurationChanged(newConfig: Configuration) {
+        // Synchronously, ahead of super: the activity handles locale changes itself, so this is the
+        // only chance to undo the system's locale reset before Compose recomposes for the change.
+        restorePickedLanguage()
         super.onConfigurationChanged(newConfig)
-
-        lifecycleScope.launch {
-            val langCode = preferencesRepository.getLanguageCode().firstOrNull()
-            if (langCode != null) {
-                changePlatformLanguage(langCode)
-            }
-        }
     }
 
     override fun onNewIntent(intent: Intent) {

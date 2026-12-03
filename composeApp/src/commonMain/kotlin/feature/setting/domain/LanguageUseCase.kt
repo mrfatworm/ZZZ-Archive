@@ -17,6 +17,9 @@ interface LanguageUseCase {
     /** Emits again whenever the user picks another language, so the UI can switch without a restart. */
     fun getLanguage(): Flow<Language>
 
+    /** True while the user has not picked a language, so [getLanguage] resolves the system one. */
+    fun isFollowingSystem(): Flow<Boolean>
+
     /**
      * Only stores the choice. Applying it to the platform is `InitViewModel`'s job, which observes
      * [getLanguage] and rebuilds the UI once the platform reports the new locale.
@@ -33,24 +36,28 @@ class LanguageUseCaseImpl(
         .map(::resolveLanguage)
         .distinctUntilChanged()
 
-    private fun resolveLanguage(langCode: String): Language {
+    override fun isFollowingSystem(): Flow<Boolean> = preferencesRepository
+        .getLanguageCode()
+        .map { it == "" }
+        .distinctUntilChanged()
+
+    private fun resolveLanguage(langCode: String): Language = if (langCode == "") {
+        // Only here: on iOS reading the system language briefly lifts the app's own override.
         val currentLocale = Locale(systemLanguageTag())
-        return if (langCode == "") {
-            if (currentLocale.language == "zh") {
-                if (currentLocale.region == "CN" || currentLocale.region == "SG" ||
-                    currentLocale.script == "Hans"
-                ) {
-                    Language.ChineseSimplified
-                } else {
-                    Language.ChineseTraditional
-                }
+        if (currentLocale.language == "zh") {
+            if (currentLocale.region == "CN" || currentLocale.region == "SG" ||
+                currentLocale.script == "Hans"
+            ) {
+                Language.ChineseSimplified
             } else {
-                Language.entries.firstOrNull { it.code == currentLocale.language }
-                    ?: Language.English
+                Language.ChineseTraditional
             }
         } else {
-            Language.entries.firstOrNull { it.code == langCode } ?: Language.English
+            Language.entries.firstOrNull { it.code == currentLocale.language }
+                ?: Language.English
         }
+    } else {
+        Language.entries.firstOrNull { it.code == langCode } ?: Language.English
     }
 
     override suspend fun setLanguage(langCode: String) {

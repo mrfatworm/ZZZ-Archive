@@ -3,11 +3,14 @@
  * License: MIT
  */
 
+@file:OptIn(ExperimentalCoroutinesApi::class)
+
 package feature.setting.domain
 
 import feature.setting.data.FakePreferenceRepository
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
@@ -48,6 +51,14 @@ class LanguageUseCaseTest {
         languageUseCase.setLanguage(Language.Japanese.code)
         job.cancel()
         assertEquals(listOf(Language.English, Language.Japanese), emitted)
+    }
+
+    @Test
+    fun `Follow the system only until a language is picked`() = runTest {
+        settingRepository.setLanguage("")
+        assertEquals(true, languageUseCase.isFollowingSystem().first())
+        languageUseCase.setLanguage(Language.Japanese.code)
+        assertEquals(false, languageUseCase.isFollowingSystem().first())
     }
 
     @Test

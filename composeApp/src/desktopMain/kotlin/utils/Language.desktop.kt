@@ -7,13 +7,11 @@ package utils
 
 import java.util.Locale
 
-actual fun changePlatformLanguage(langCode: String) {
-    val locale = if (langCode == "") {
-        Locale.getDefault()
-    } else {
-        Locale.forLanguageTag(langCode)
-    }
-    Locale.setDefault(locale)
+actual fun changePlatformLanguage(
+    langCode: String,
+    isFollowingSystem: Boolean
+) {
+    Locale.setDefault(Locale.forLanguageTag(langCode))
 }
 
 actual fun systemLanguageTag(): String = Locale.getDefault().toLanguageTag()

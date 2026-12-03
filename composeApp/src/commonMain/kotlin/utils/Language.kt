@@ -7,7 +7,15 @@ enum class Language(val localName: String, val code: String, val officialCode: S
     Japanese(localName = "日本語", code = "ja", officialCode = "ja-jp")
 }
 
-expect fun changePlatformLanguage(langCode: String)
+/**
+ * Makes [langCode] the locale Compose Resources reads strings by. [isFollowingSystem] says the user
+ * never picked a language, so a platform that resets the locale behind the app's back (Android, on a
+ * configuration change) should let the system one stand rather than put this one back.
+ */
+expect fun changePlatformLanguage(
+    langCode: String,
+    isFollowingSystem: Boolean
+)
 
 /**
  * The BCP 47 tag of the language the OS is set to, read when the user has not picked one in the app.
