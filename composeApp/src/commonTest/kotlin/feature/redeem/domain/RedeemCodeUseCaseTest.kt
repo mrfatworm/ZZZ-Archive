@@ -3,6 +3,8 @@
  * License: MIT License
  */
 
+@file:OptIn(ExperimentalCoroutinesApi::class)
+
 package feature.redeem.domain
 
 import feature.redeem.data.database.FakeRedeemCodesDao
@@ -15,6 +17,7 @@ import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy

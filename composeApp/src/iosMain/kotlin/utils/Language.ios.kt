@@ -5,7 +5,9 @@
 
 package utils
 
+import platform.Foundation.NSLocale
 import platform.Foundation.NSUserDefaults
+import platform.Foundation.preferredLanguages
 
 actual fun changePlatformLanguage(langCode: String) {
     if (langCode == "") {
@@ -14,3 +16,5 @@ actual fun changePlatformLanguage(langCode: String) {
         NSUserDefaults.standardUserDefaults.setObject(arrayListOf(langCode), "AppleLanguages")
     }
 }
+
+actual fun systemLanguageTag(): String = NSLocale.preferredLanguages.firstOrNull() as? String ?: "en"

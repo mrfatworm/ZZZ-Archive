@@ -3,6 +3,8 @@
  * License: MIT License
  */
 
+@file:OptIn(ExperimentalCoroutinesApi::class)
+
 package feature.redeem.domain
 
 import feature.redeem.data.push.FakePushTopicClient
@@ -12,6 +14,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest

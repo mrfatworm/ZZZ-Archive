@@ -13,6 +13,12 @@ plugins {
 }
 
 kotlin {
+    compilerOptions {
+        // expect/actual classes (the Room constructors, the database and DataStore factories) are
+        // still Beta; opting in silences the per-declaration warning the compiler prints for each.
+        freeCompilerArgs.add("-Xexpect-actual-classes")
+    }
+
     listOf(
         iosArm64(), iosSimulatorArm64()
     ).forEach { iosTarget ->

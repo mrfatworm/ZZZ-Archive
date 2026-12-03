@@ -13,6 +13,7 @@ import feature.setting.data.FakePreferenceRepository
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
@@ -110,7 +111,7 @@ class HoYoLabManageUseCaseTest {
     @Test
     fun `GIVEN empty account list WHEN Add account THEN set account as default`() = runTest {
         hoYoLabRepository.clearAccountList()
-        useCase.requestUserInfoAndSave("prod_gf_jp", "fake_ltoken", "fake_lt_uid").getOrNull()
+        assertTrue(useCase.requestUserInfoAndSave("prod_gf_jp", "fake_ltoken", "fake_lt_uid").isSuccess)
         val result = preferencesRepository.getDefaultHoYoLabAccountUid().first()
         assertEquals(1300051361, result)
     }

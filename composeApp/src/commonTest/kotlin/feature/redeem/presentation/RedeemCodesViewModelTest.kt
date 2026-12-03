@@ -3,6 +3,8 @@
  * License: MIT License
  */
 
+@file:OptIn(ExperimentalCoroutinesApi::class)
+
 package feature.redeem.presentation
 
 import MainDispatcherTest
@@ -25,6 +27,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.advanceUntilIdle
 import network.FakeZzzHttp

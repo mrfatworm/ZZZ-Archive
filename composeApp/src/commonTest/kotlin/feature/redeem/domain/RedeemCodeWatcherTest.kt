@@ -3,6 +3,8 @@
  * License: MIT License
  */
 
+@file:OptIn(ExperimentalCoroutinesApi::class)
+
 package feature.redeem.domain
 
 import feature.redeem.data.database.FakeRedeemCodesDao
@@ -18,6 +20,7 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.advanceTimeBy
@@ -65,7 +68,7 @@ class RedeemCodeWatcherTest {
     }
 
     @Test
-    fun `A failed fetch records nothing, so a later one does not announce the whole list`() = runTest {
+    fun `A failed fetch records nothing so a later one does not announce the whole list`() = runTest {
         preferences.redeemNotificationEnabled.value = true
         http.setError(true)
         val emitted = backgroundScope.async { watcher.newCodes(interval = 30.minutes).first() }

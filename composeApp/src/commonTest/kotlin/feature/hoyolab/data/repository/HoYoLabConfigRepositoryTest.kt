@@ -102,8 +102,8 @@ class HoYoLabConfigRepositoryTest {
     fun `Clear the legacy credential columns`() = runTest {
         repository.clearLegacyCredentialsInDB(123456789)
         val account = dao.getAccount(123456789).first()
-        assertEquals(0, account?.lToken?.size)
-        assertEquals(0, account?.ltUid?.size)
+        assertEquals(0, account.lToken.size)
+        assertEquals(0, account.ltUid.size)
     }
 
     @Test

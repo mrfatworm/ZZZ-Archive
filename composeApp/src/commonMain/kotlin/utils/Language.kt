@@ -8,3 +8,9 @@ enum class Language(val localName: String, val code: String, val officialCode: S
 }
 
 expect fun changePlatformLanguage(langCode: String)
+
+/**
+ * The BCP 47 tag of the language the OS is set to, read when the user has not picked one in the app.
+ * Compose's `Locale.current` used to serve this, but it is deprecated outside composition.
+ */
+expect fun systemLanguageTag(): String

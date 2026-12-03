@@ -94,7 +94,7 @@ private fun MyAgentSkillItem(
         Modifier
             .size(AppTheme.size.s48)
             .then(
-                if (openable && skill != null) {
+                if (openable) {
                     Modifier.pointerHoverIcon(PointerIcon.Hand).clickable { onClick(skill) }
                 } else {
                     Modifier

@@ -11,12 +11,9 @@ actual fun changePlatformLanguage(langCode: String) {
     val locale = if (langCode == "") {
         Locale.getDefault()
     } else {
-        val parts = langCode.split("-", limit = 2)
-        if (parts.size == 2) {
-            Locale(parts[0], parts[1])
-        } else {
-            Locale(langCode)
-        }
+        Locale.forLanguageTag(langCode)
     }
     Locale.setDefault(locale)
 }
+
+actual fun systemLanguageTag(): String = Locale.getDefault().toLanguageTag()

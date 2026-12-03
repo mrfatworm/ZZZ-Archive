@@ -24,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -83,7 +84,7 @@ fun MyAgentImageCard(
     val selectedSkinImageUrl = selectedSkin?.imageUrl?.ifEmpty { agentDetail.imageUrl } ?: agentDetail.imageUrl
     ContentCard(modifier = modifier, hasDefaultPadding = false) {
         Box(modifier = Modifier.fillMaxSize()) {
-            var scale by remember { mutableStateOf(1f) }
+            var scale by remember { mutableFloatStateOf(1f) }
             var offset by remember { mutableStateOf(Offset.Zero) }
             val state =
                 rememberTransformableState { _, zoomChange, offsetChange, _ ->

@@ -17,6 +17,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -46,7 +47,7 @@ fun DVDScreensaver(
     imageSize: Int = 24
 ) {
     BoxWithConstraints(modifier = modifier) {
-        var currentColorIndex by remember { mutableStateOf(0) }
+        var currentColorIndex by remember { mutableIntStateOf(0) }
         var dvdState by remember { mutableStateOf(DvdState(size = imageSize)) }
         val statusBarHeight =
             WindowInsets.statusBars

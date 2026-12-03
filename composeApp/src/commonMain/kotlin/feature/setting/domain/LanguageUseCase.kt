@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import utils.Language
 import utils.changePlatformLanguage
+import utils.systemLanguageTag
 
 interface LanguageUseCase {
     fun getLanguage(): Flow<Language>
@@ -19,10 +20,13 @@ interface LanguageUseCase {
     suspend fun setLanguage(langCode: String)
 }
 
-class LanguageUseCaseImpl(private val preferencesRepository: PreferencesRepository) : LanguageUseCase {
+class LanguageUseCaseImpl(
+    private val preferencesRepository: PreferencesRepository,
+    private val systemLanguageTag: () -> String = ::systemLanguageTag
+) : LanguageUseCase {
     override fun getLanguage(): Flow<Language> = flow {
         val langCode = preferencesRepository.getLanguageCode().first()
-        val currentLocale = Locale.current
+        val currentLocale = Locale(systemLanguageTag())
         val language =
             if (langCode == "") {
                 if (currentLocale.language == "zh") {
