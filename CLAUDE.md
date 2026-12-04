@@ -269,7 +269,7 @@ its `init` block so the ViewModel can be built in a subclass property initialize
 - `main` is the development branch, `release/x.x.x` are release branches, and hotfixes pushed to
   `release/**` auto-forward-port to `main` via `.github/workflows/forward-port-hotfix.yml`.
 - **Finishing a change: squash merge straight into `main`** — one feature, one clean commit. The
-  `squash-merge` skill holds that flow (gate → squash → push → delete branch). Pull requests are
-  reserved for outside contributions and for changes that genuinely need review; the PR process in
+  `squash-merge` skill holds that flow (code review → rebase → gate → squash → push → delete branch).
+  Pull requests are reserved for outside contributions; the PR process in
   [CONTRIBUTING.md](CONTRIBUTING.md) is written for contributors, not for the maintainer's own work.
 - Commit messages follow Conventional Commits (see [CONTRIBUTING.md](CONTRIBUTING.md)).
