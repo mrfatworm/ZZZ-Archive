@@ -76,7 +76,8 @@ style enforcement. Before submitting a PR, ensure your code passes the style che
 ### Code Style Guidelines
 
 - **Kotlin**: Follow official Kotlin coding conventions
-- **Compose**: Use Material 3 design system
+- **Compose**: Material 3 components, styled through the app's own `AppTheme` (`AppTheme.colors`,
+  `.typography`, `.spacing`, …) — never `MaterialTheme` colors or typography
 - **Architecture**: Follow MVI (Model-View-Intent) pattern
 - **Naming**: Use descriptive names for classes, functions, and variables
 - **Comments**: Document complex business logic and platform-specific code
@@ -132,6 +133,9 @@ This project follows a GitFlow-style model with two long-lived branch roles:
    
    # Run tests
    ./gradlew :composeApp:testAndroidHostTest :composeApp:desktopTest
+
+   # On macOS, after touching commonMain or commonTest: the JVM accepts code Kotlin/Native rejects
+   ./gradlew :composeApp:compileTestKotlinIosSimulatorArm64
    ```
 
 4. **Test on multiple platforms**:
@@ -154,8 +158,9 @@ This project follows a GitFlow-style model with two long-lived branch roles:
 
 The CI workflow will automatically run:
 
-- `test` - Unit test
 - `lintKotlin` - Kotlin code style checks
+- `:composeApp:testAndroidHostTest` and `:composeApp:desktopTest` on Linux
+- `:composeApp:iosSimulatorArm64Test` on macOS
 
 Only PRs that pass all checks will be considered for merging.
 
@@ -172,10 +177,12 @@ composeApp/src/
 │   │   ├── network/    # Ktor networking
 │   │   ├── ui/         # Shared UI components
 │   │   └── utils/      # Common utilities
+├── commonTest/          # Every test, run on all three platforms
 ├── androidMain/         # Android-specific code
 ├── iosMain/            # iOS-specific code
-├── desktopMain/        # Desktop-specific code
-└── main/               # Main entry point
+└── desktopMain/        # Desktop-specific code
+
+androidApp/  desktopApp/  iosApp/   # Thin platform shells: entry point, packaging
 ```
 
 ## Architecture Guidelines
@@ -228,7 +235,7 @@ feature/
 ### Dependency Injection with Koin
 
 - Use `koinViewModel()` for ViewModels in Compose
-- Define modules in `di/Modules.kt`
+- Define modules in `di/` (`RepositoryModule.kt`, `UseCaseModule.kt`, `ViewModelModule.kt`, …)
 - Platform-specific modules for each target
 
 ## Testing
@@ -236,11 +243,14 @@ feature/
 ### Unit Tests
 
 ```bash
-# ViewModel tests (Android host target — this is what CI runs)
+# Every test lives in commonTest; this runs it as an Android host test
 ./gradlew :composeApp:testAndroidHostTest
 
-# Repository / UseCase tests in commonTest, on the JVM target
+# The same tests on the desktop JVM target
 ./gradlew :composeApp:desktopTest
+
+# The same tests on the iOS simulator (macOS only)
+./gradlew :composeApp:iosSimulatorArm64Test
 
 # A single test class or method
 ./gradlew :composeApp:desktopTest --tests "*AgentsListUseCaseTest*"
@@ -248,8 +258,9 @@ feature/
 
 ### Test Guidelines
 
-- Write unit tests for ViewModels
-- Use MockK or Fake Class for mocking dependencies
+- Put tests in `commonTest` — Repository, UseCase, mapper and ViewModel alike
+- No mocking library: reuse the hand-written `Fake*` classes next to the tests, or add one
+- ViewModel test classes extend `MainDispatcherTest`
 - Test MVI state transitions
 - Test error handling scenarios
 

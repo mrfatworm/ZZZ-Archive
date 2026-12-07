@@ -7,10 +7,10 @@ jobs:
   deploy-ios:
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: 'zulu'
           java-version: '21'
@@ -67,7 +67,7 @@ jobs:
       # The build variant comes from the Xcode configuration: "Production Release" sets
       # VARIANT = Live, which the Gradle build phase forwards as -Pzzz.variant=Live.
       - name: Fastlane Beta
-        uses: maierj/fastlane-action@v3.1.0
+        uses: maierj/fastlane-action@v3.2.0
         with:
           lane: 'beta'
           subdirectory: 'iosApp'

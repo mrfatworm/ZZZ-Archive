@@ -21,10 +21,10 @@ jobs:
             task: ':composeApp:iosSimulatorArm64Test'
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
 
     - name: set up JDK 21
-      uses: actions/setup-java@v4
+      uses: actions/setup-java@v6
       with:
         distribution: 'zulu'
         java-version: '21'
@@ -34,7 +34,7 @@ jobs:
     # and would otherwise be re-downloaded on every iOS run.
     - name: Cache Kotlin/Native toolchain
       if: runner.os == 'macOS'
-      uses: actions/cache@v4
+      uses: actions/cache@v6
       with:
         path: ~/.konan
         key: ${{ runner.os }}-konan-${{ hashFiles('gradle/libs.versions.toml') }}
