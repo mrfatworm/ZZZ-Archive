@@ -11,7 +11,9 @@ import kotlinx.coroutines.flow.flow
 class FakeHoYoLabAccountDao : HoYoLabAccountDao {
     private val accountList = mutableListOf(stubHoYoLabAccountEntity)
 
+    // REPLACE on the primary key, like the real DAO.
     override suspend fun insertAccount(account: HoYoLabAccountEntity) {
+        accountList.removeAll { it.uid == account.uid }
         accountList.add(account)
     }
 
@@ -33,7 +35,7 @@ class FakeHoYoLabAccountDao : HoYoLabAccountDao {
     }
 
     override suspend fun deleteAccount(uid: Int) {
-        accountList.removeAt(accountList.indexOfFirst { it.uid == uid })
+        accountList.removeAll { it.uid == uid }
     }
 
     override suspend fun deleteAccountList() {

@@ -83,6 +83,12 @@ class HoYoLabManageUseCaseTest {
     }
 
     @Test
+    fun `Re-sync an account that is not linked THEN fail instead of waiting`() = runTest {
+        val result = useCase.reSyncAccount(42)
+        assertTrue(result.exceptionOrNull() is MissingHoYoLabCredentialException)
+    }
+
+    @Test
     fun `Delete account THEN its credential is deleted too`() = runTest {
         useCase.deleteAccountFromDB(123456789)
         assertNull(credentialStore.read(123456789))

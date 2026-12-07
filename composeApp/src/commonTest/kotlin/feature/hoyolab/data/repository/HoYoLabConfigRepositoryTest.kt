@@ -94,9 +94,16 @@ class HoYoLabConfigRepositoryTest {
 
     @Test
     fun `Add account to database`() = runTest {
-        dao.insertAccount(stubHoYoLabAccountEntity)
+        val another = stubHoYoLabAccountEntity.copy(uid = 1300051361)
+        dao.insertAccount(another)
         val result = dao.getAccountList()
-        assertEquals(listOf(stubHoYoLabAccountEntity, stubHoYoLabAccountEntity), result.first())
+        assertEquals(listOf(stubHoYoLabAccountEntity, another), result.first())
+    }
+
+    @Test
+    fun `Add an account that is already linked THEN it is replaced`() = runTest {
+        dao.insertAccount(stubHoYoLabAccountEntity.copy(level = 60))
+        assertEquals(listOf(60), dao.getAccountList().first().map { it.level })
     }
 
     @Test

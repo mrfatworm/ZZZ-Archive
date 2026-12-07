@@ -270,7 +270,10 @@ its `init` block so the ViewModel can be built in a subclass property initialize
 rejects still passes it. So the local gate for a change to `commonMain` or `commonTest` adds
 `:composeApp:compileTestKotlinIosSimulatorArm64`. Nothing gates a push to `main` on GitHub; CI runs
 after it, `testAndroidHostTest` + `desktopTest` on Linux and `iosSimulatorArm64Test` on macOS.
-`desktopTest` and `iosTest` add only a placeholder test each of their own.
+`desktopTest` adds what only a desktop JVM can run: `RoomDaoTest`, the DAOs on a real in-memory
+SQLite database (Room needs a `Context` in an Android host test), and `MoveDatabaseFilesTest`. A
+Fake DAO must behave the way `RoomDaoTest` shows the real one does — `REPLACE` on the primary key,
+null for a missing row, a delete that matches nothing is a no-op. `iosTest` adds only a placeholder.
 
 ## Conventions
 

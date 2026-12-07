@@ -14,7 +14,6 @@ import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.datetime.LocalDateTime
@@ -102,7 +101,10 @@ class HoYoLabManageUseCase(
     }
 
     suspend fun reSyncAccount(uid: Int): Result<Unit> {
-        val account = hoYoLabConfigRepository.getAccountFromDB(uid).filterNotNull().first()
+        // Room emits null for a missing row and then keeps the Flow open, so waiting for a
+        // non-null value would never return.
+        val account = hoYoLabConfigRepository.getAccountFromDB(uid).first()
+            ?: return Result.failure(MissingHoYoLabCredentialException(uid))
         val credential = credentialStore.read(uid)
             ?: return Result.failure(MissingHoYoLabCredentialException(uid))
         return requestUserInfoAndSave(account.region, credential.lToken, credential.ltUid)

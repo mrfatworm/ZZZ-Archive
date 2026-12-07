@@ -30,13 +30,19 @@ class FakeHoYoLabConfigRepository : HoYoLabConfigRepository {
         accountListInDB.clear()
     }
 
+    /** Seeds a row as an older version left it, legacy ciphertext included. */
+    fun addLegacyAccount(account: HoYoLabAccountEntity) {
+        accountListInDB.removeAll { it.uid == account.uid }
+        accountListInDB.add(account)
+    }
+
     // A copy, like the snapshot Room hands out: callers iterate it while deleting rows.
     override suspend fun getAllAccountsFromDB(): Flow<List<HoYoLabAccountEntity>> = flow {
         emit(accountListInDB.toList())
     }
 
     override suspend fun getAccountFromDB(uid: Int): Flow<HoYoLabAccountEntity?> = flow {
-        emit(accountListInDB.find { it.uid == uid } ?: throw Exception("Account not found"))
+        emit(accountListInDB.find { it.uid == uid })
     }
 
     override suspend fun addAccountToDB(
@@ -49,6 +55,7 @@ class FakeHoYoLabConfigRepository : HoYoLabConfigRepository {
         cardUrl: String,
         updatedAt: Long
     ) {
+        accountListInDB.removeAll { it.uid == uid }
         accountListInDB.add(
             HoYoLabAccountEntity(
                 uid = uid,
@@ -73,7 +80,7 @@ class FakeHoYoLabConfigRepository : HoYoLabConfigRepository {
     }
 
     override suspend fun deleteAccountFromDB(uid: Int) {
-        accountListInDB.removeAt(accountListInDB.indexOfFirst { it.uid == uid })
+        accountListInDB.removeAll { it.uid == uid }
     }
 
     override suspend fun requestUserGameRolesByLToken(

@@ -12,10 +12,14 @@ class FakeHoYoLabCredentialStore(
 
     val storedUids: Set<Int> get() = credentials.keys
 
+    /** Stands in for a platform secret store that refuses the write, e.g. a locked keystore. */
+    var failOnSave = false
+
     override suspend fun save(
         uid: Int,
         credential: HoYoLabCredential
     ) {
+        if (failOnSave) throw IllegalStateException("Secret store unavailable")
         credentials[uid] = credential
     }
 
