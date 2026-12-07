@@ -44,6 +44,28 @@ class AgentsListViewModelTest : MainDispatcherTest() {
     }
 
     @Test
+    fun `GIVEN A filter is selected WHEN The list is refreshed THEN the filter still applies`() = runViewModelTest {
+        viewModel.uiState.first()
+        viewModel.onAction(AgentsListAction.ChangeRarityFilter(setOf(ZzzRarity.RARITY_S)))
+
+        agentRepository.agentsList.value = stubAgentsList.reversed()
+
+        val state = viewModel.uiState.value
+        assertEquals(stubAgentsList.reversed(), state.agentsList)
+        assertEquals(listOf(3), state.filteredAgentsList.map { it.id })
+    }
+
+    @Test
+    fun `Clear filter`() = runViewModelTest {
+        viewModel.uiState.first()
+        viewModel.onAction(AgentsListAction.ChangeRarityFilter(setOf(ZzzRarity.RARITY_S)))
+        viewModel.onAction(AgentsListAction.ClearFilter)
+        val state = viewModel.uiState.value
+        assertEquals(emptySet(), state.selectedRarity)
+        assertEquals(stubAgentsList, state.filteredAgentsList)
+    }
+
+    @Test
     fun `Filter attribute Electric`() = runViewModelTest {
         viewModel.uiState.first()
         viewModel.onAction(AgentsListAction.ChangeAttributeFilter(setOf(AgentAttribute.Electric)))

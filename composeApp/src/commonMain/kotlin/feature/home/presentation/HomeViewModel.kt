@@ -41,6 +41,7 @@ class HomeViewModel(
     private var coverImageJob: Job? = null
     private var allForumJob: Job? = null
     private var pixivTopicJob: Job? = null
+    private var bannerJob: Job? = null
 
     private var _uiState = MutableStateFlow(HomeState())
     val uiState =
@@ -115,14 +116,18 @@ class HomeViewModel(
         }
     }
 
-    private suspend fun updateBanner() {
-        bannerUseCase.invoke().fold(onSuccess = { banner ->
-            _uiState.update {
-                it.copy(banner = banner)
+    // Launched, not awaited: the observers after it in onStart serve what Room already holds and
+    // must not wait for a network round trip.
+    private fun updateBanner() {
+        bannerJob?.cancel()
+        bannerJob =
+            viewModelScope.launch {
+                bannerUseCase.invoke().onSuccess { banner ->
+                    _uiState.update {
+                        it.copy(banner = banner)
+                    }
+                }
             }
-        }, onFailure = {
-            // Do nothing
-        })
     }
 
     private fun updateGameRecordEveryTenMinutes() {

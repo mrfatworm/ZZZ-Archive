@@ -8,6 +8,8 @@ package feature.hoyolab.presentation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import feature.hoyolab.components.HoYoLabLoadFailed
+import feature.hoyolab.components.HoYoLabLoading
 import feature.hoyolab.model.MyAgentsListState
 import org.koin.compose.viewmodel.koinViewModel
 import ui.theme.AppTheme
@@ -29,6 +31,8 @@ fun MyAgentsListScreen(
                 }
 
                 MyAgentsListAction.ClickBack -> onBackClick()
+
+                else -> viewModel.onAction(action)
             }
         }
     )
@@ -39,9 +43,18 @@ fun MyAgentsListContent(
     uiState: MyAgentsListState,
     onAction: (MyAgentsListAction) -> Unit
 ) {
-    if (AppTheme.adaptiveLayoutType == AdaptiveLayoutType.Compact) {
-        MyAgentsListScreenCompact(uiState = uiState, onAction)
-    } else {
-        MyAgentsListScreenMedium(uiState = uiState, onAction)
+    when {
+        uiState.loadFailure != null -> HoYoLabLoadFailed(
+            failure = uiState.loadFailure,
+            onRetry = { onAction(MyAgentsListAction.Retry) },
+            onBack = { onAction(MyAgentsListAction.ClickBack) }
+        )
+
+        uiState.isLoading -> HoYoLabLoading(onBack = { onAction(MyAgentsListAction.ClickBack) })
+
+        AppTheme.adaptiveLayoutType == AdaptiveLayoutType.Compact ->
+            MyAgentsListScreenCompact(uiState = uiState, onAction)
+
+        else -> MyAgentsListScreenMedium(uiState = uiState, onAction)
     }
 }

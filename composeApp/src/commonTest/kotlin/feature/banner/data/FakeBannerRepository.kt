@@ -5,6 +5,8 @@
 
 package feature.banner.data
 
+import kotlinx.coroutines.CompletableDeferred
+
 class FakeBannerRepository : BannerRepository {
     private var isError = false
 
@@ -12,7 +14,15 @@ class FakeBannerRepository : BannerRepository {
         this.isError = isError
     }
 
-    override suspend fun getBanner(languageCode: String): Result<BannerResponse> = if (isError) {
+    /** When set, the request does not return until it is completed: a slow network. */
+    var gate: CompletableDeferred<Unit>? = null
+
+    override suspend fun getBanner(languageCode: String): Result<BannerResponse> {
+        gate?.await()
+        return response()
+    }
+
+    private fun response(): Result<BannerResponse> = if (isError) {
         Result.failure(Exception())
     } else {
         Result.success(stubBannerResponse)

@@ -20,12 +20,9 @@ class FakeHoYoLabAccountDao : HoYoLabAccountDao {
         emit(accountList.toList())
     }
 
-    override fun getAccount(uid: Int): Flow<HoYoLabAccountEntity> = flow {
-        accountList.forEach {
-            if (it.uid == uid) {
-                emit(it)
-            }
-        }
+    // Null for a missing row, like Room.
+    override fun getAccount(uid: Int): Flow<HoYoLabAccountEntity?> = flow {
+        emit(accountList.firstOrNull { it.uid == uid })
     }
 
     override suspend fun clearLegacyCredentials(uid: Int) {

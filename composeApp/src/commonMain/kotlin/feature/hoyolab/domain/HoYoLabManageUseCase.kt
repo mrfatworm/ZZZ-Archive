@@ -144,7 +144,9 @@ class HoYoLabManageUseCase(
         val instant = Instant.fromEpochMilliseconds(timestamp)
         val datetimeInSystemZone: LocalDateTime = instant.toLocalDateTime(timeZone)
         return datetimeInSystemZone.run {
-            "$year-${month.number}-$day $hour:$minute"
+            "$year-${month.number.twoDigits()}-${day.twoDigits()} ${hour.twoDigits()}:${minute.twoDigits()}"
         }
     }
+
+    private fun Int.twoDigits(): String = toString().padStart(2, '0')
 }

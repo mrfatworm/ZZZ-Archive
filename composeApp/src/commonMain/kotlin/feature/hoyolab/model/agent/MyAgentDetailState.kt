@@ -5,6 +5,7 @@
 
 package feature.hoyolab.model.agent
 
+import feature.hoyolab.model.HoYoLabLoadFailure
 import utils.AgentAttribute
 import utils.AgentSpecialty
 import utils.AgentSubAttribute
@@ -22,7 +23,8 @@ data class MyAgentDetailState(
     val hasBlurBackground: Boolean = true,
     val isImageEditMode: Boolean = false,
     val adjustMode: Boolean = false,
-    val errorMessage: String = "",
+    val isLoading: Boolean = true,
+    val loadFailure: HoYoLabLoadFailure? = null,
     /** Whether the platform offers "save image" next to "share"; false on iOS and before Android 10. */
     val canSaveImage: Boolean = false,
     val shareOptions: ShareCardOptions = ShareCardOptions(),

@@ -186,6 +186,8 @@
 
     <!-- HoYoLab Sync -->
     <string name="hoyolab_sync">HoYoLab Sync</string>
+    <string name="hoyolab_load_failed">Unable to load data from HoYoLab</string>
+    <string name="hoyolab_relink_required">This HoYoLab account is no longer linked. Please link it again.</string>
     <string name="sync">Sync</string>
     <string name="unsync">Unsync</string>
     <string name="game_server">Game Server</string>

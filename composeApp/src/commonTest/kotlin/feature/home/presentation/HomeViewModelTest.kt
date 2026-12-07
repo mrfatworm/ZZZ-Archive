@@ -37,6 +37,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import utils.Language
 
@@ -44,12 +45,14 @@ class HomeViewModelTest : MainDispatcherTest() {
     private val systemConfigRepository = FakeSystemConfigRepository()
     private val coverImageRepository = FakeCoverImageRepository()
 
+    private val bannerRepository = FakeBannerRepository()
+
     private fun createViewModel(defaultAccountUid: Int = stubHoYoLabAccountEntity.uid): HomeViewModel {
         val preferencesRepository = FakePreferenceRepository(defaultAccountUid)
         return HomeViewModel(
             bannerUseCase =
                 BannerUseCase(
-                    FakeBannerRepository(),
+                    bannerRepository,
                     systemConfigRepository,
                     FakeLanguageUseCase()
                 ),
@@ -85,6 +88,22 @@ class HomeViewModelTest : MainDispatcherTest() {
         assertTrue(state.gameRecord.hasAccount)
         assertEquals(stubHoYoLabAccountEntity.uid.toString(), state.gameRecord.uid)
         assertEquals(stubHoYoLabAccountEntity.nickName, state.gameRecord.nickname)
+    }
+
+    @Test
+    fun `GIVEN Banner request is slow WHEN Home starts THEN cached content does not wait for it`() = runViewModelTest {
+        val gate = CompletableDeferred<Unit>()
+        bannerRepository.gate = gate
+        val viewModel = createViewModel()
+
+        val state = viewModel.uiState.first()
+
+        assertNull(state.banner)
+        assertEquals(listOf(stubCoverImageListItemEntity), state.coverImage)
+        assertTrue(state.gameRecord.hasAccount)
+
+        gate.complete(Unit)
+        assertEquals(stubBannerResponse, viewModel.uiState.value.banner)
     }
 
     @Test

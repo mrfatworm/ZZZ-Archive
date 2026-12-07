@@ -15,6 +15,7 @@ import feature.hoyolab.model.agent.EquipPlanProperty
 import feature.hoyolab.model.agent.MyAgentDetailEquipPlan
 import feature.hoyolab.model.agent.MyAgentDetailState
 import feature.hoyolab.model.agent.ShareMessage
+import feature.hoyolab.model.toHoYoLabLoadFailure
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -40,15 +41,24 @@ class MyAgentDetailViewModel(
     val uiState = _uiState.asStateFlow()
 
     init {
+        loadAgentDetail()
+        viewModelScope.launch {
+            getDefaultUid()
+        }
+    }
+
+    private fun loadAgentDetail() {
+        _uiState.update { it.copy(isLoading = true, loadFailure = null) }
         viewModelScope.launch {
             updateMyAgentDetailFromHoYoLab()
-            getDefaultUid()
         }
     }
 
     fun onAction(action: MyAgentDetailAction) {
         when (action) {
             MyAgentDetailAction.ClickBack -> {}
+
+            MyAgentDetailAction.Retry -> loadAgentDetail()
 
             is MyAgentDetailAction.ConfirmEditImage -> {
                 _uiState.update { state ->
@@ -155,12 +165,13 @@ class MyAgentDetailViewModel(
                 state.copy(
                     agentDetail = it,
                     planProperties = planProperties,
-                    selectedSkinId = defaultSkinId
+                    selectedSkinId = defaultSkinId,
+                    isLoading = false
                 )
             }
         }, onFailure = {
             _uiState.update { state ->
-                state.copy(errorMessage = it.message ?: "Unknown error")
+                state.copy(isLoading = false, loadFailure = it.toHoYoLabLoadFailure())
             }
         })
     }

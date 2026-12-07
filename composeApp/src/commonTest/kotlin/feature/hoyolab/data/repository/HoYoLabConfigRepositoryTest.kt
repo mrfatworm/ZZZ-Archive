@@ -11,6 +11,7 @@ import feature.hoyolab.model.stubPlayerBasicInfo
 import feature.hoyolab.model.stubPlayerDetailResponse
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
@@ -101,7 +102,7 @@ class HoYoLabConfigRepositoryTest {
     @Test
     fun `Clear the legacy credential columns`() = runTest {
         repository.clearLegacyCredentialsInDB(123456789)
-        val account = dao.getAccount(123456789).first()
+        val account = assertNotNull(dao.getAccount(123456789).first())
         assertEquals(0, account.lToken.size)
         assertEquals(0, account.ltUid.size)
     }

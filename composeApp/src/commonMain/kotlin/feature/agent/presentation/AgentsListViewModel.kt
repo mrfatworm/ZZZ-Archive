@@ -47,13 +47,14 @@ class AgentsListViewModel(
         agentsListJob =
             viewModelScope.launch {
                 agentsListUseCase.invoke().collect { agentsList ->
+                    // Room re-emits on every refresh: the lists on screen have to go through the
+                    // filter again, or the chips stay selected over an unfiltered list.
                     _uiState.update { currentState ->
-                        currentState.copy(
-                            agentsList = agentsList,
-                            highlightAgentsList = agentsList.filter { it.isHighlight },
-                            filteredAgentsList = agentsList.filterNot { it.isHighlight },
-                            factionsList = agentsListUseCase.getFactionsList(agentsList)
-                        )
+                        currentState
+                            .copy(
+                                agentsList = agentsList,
+                                factionsList = agentsListUseCase.getFactionsList(agentsList)
+                            ).withFilteredLists()
                     }
                 }
             }
@@ -111,21 +112,21 @@ class AgentsListViewModel(
     }
 
     private fun filterAgentsList() {
+        _uiState.update { it.withFilteredLists() }
+    }
+
+    private fun AgentsListState.withFilteredLists(): AgentsListState {
         val filteredAgents =
             agentsListUseCase.filterAgentsList(
-                uiState.value.agentsList,
-                uiState.value.selectedRarity,
-                uiState.value.selectedAttributes,
-                uiState.value.selectedSpecialties,
-                uiState.value.selectedFactionId
+                agentsList,
+                selectedRarity,
+                selectedAttributes,
+                selectedSpecialties,
+                selectedFactionId
             )
-        val isHighlightAgents = filteredAgents.filter { it.isHighlight }
-        val nonHighlightAgents = filteredAgents.filterNot { it.isHighlight }
-        _uiState.update {
-            it.copy(
-                highlightAgentsList = isHighlightAgents,
-                filteredAgentsList = nonHighlightAgents
-            )
-        }
+        return copy(
+            highlightAgentsList = filteredAgents.filter { it.isHighlight },
+            filteredAgentsList = filteredAgents.filterNot { it.isHighlight }
+        )
     }
 }

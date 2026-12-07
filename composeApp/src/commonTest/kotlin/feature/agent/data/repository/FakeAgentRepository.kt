@@ -8,7 +8,7 @@ package feature.agent.data.repository
 import feature.agent.model.AgentListItem
 import feature.agent.model.stubAgentsList
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.MutableStateFlow
 
 class FakeAgentRepository : AgentRepository {
     private var isError = false
@@ -20,9 +20,10 @@ class FakeAgentRepository : AgentRepository {
         this.isError = isError
     }
 
-    override suspend fun getAgentsList(): Flow<List<AgentListItem>> = flow {
-        emit(stubAgentsList)
-    }
+    /** Emits again when set, the way the DAO flow does after a refresh wrote to Room. */
+    val agentsList = MutableStateFlow(stubAgentsList)
+
+    override suspend fun getAgentsList(): Flow<List<AgentListItem>> = agentsList
 
     override suspend fun requestAndUpdateAgentsListDB(): Result<Unit> {
         requestAndUpdateAgentsListDBCount++

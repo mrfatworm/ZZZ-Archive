@@ -186,6 +186,8 @@
 
     <!-- HoYoLab Sync -->
     <string name="hoyolab_sync">同步 HoYoLab</string>
+    <string name="hoyolab_load_failed">无法从 HoYoLab 获取数据</string>
+    <string name="hoyolab_relink_required">此 HoYoLab 账号的关联已失效，请重新关联。</string>
     <string name="sync">同步</string>
     <string name="unsync">取消同步</string>
     <string name="game_server">游戏服务器</string>

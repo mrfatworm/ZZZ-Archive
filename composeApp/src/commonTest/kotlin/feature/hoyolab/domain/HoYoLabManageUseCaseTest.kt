@@ -109,6 +109,13 @@ class HoYoLabManageUseCaseTest {
     }
 
     @Test
+    fun `Single digit date and time parts are zero padded`() {
+        // 2025-03-04 09:05:00 in Taipei
+        val result = useCase.convertToLocalDatetime(timestamp = 1741050300000, timeZone = TimeZone.of("Asia/Taipei"))
+        assertEquals("2025-03-04 09:05", result)
+    }
+
+    @Test
     fun `GIVEN empty account list WHEN Add account THEN set account as default`() = runTest {
         hoYoLabRepository.clearAccountList()
         assertTrue(useCase.requestUserInfoAndSave("prod_gf_jp", "fake_ltoken", "fake_lt_uid").isSuccess)

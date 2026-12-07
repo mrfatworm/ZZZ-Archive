@@ -186,6 +186,8 @@
 
     <!-- HoYoLab Sync -->
     <string name="hoyolab_sync">HoYoLab連携</string>
+    <string name="hoyolab_load_failed">HoYoLab からデータを取得できませんでした</string>
+    <string name="hoyolab_relink_required">この HoYoLab アカウントの連携は無効になりました。もう一度連携してください。</string>
     <string name="sync">連携</string>
     <string name="unsync">連携解除</string>
     <string name="game_server">ゲームサーバー</string>

@@ -7,7 +7,6 @@ import feature.hoyolab.model.MyAgentListItem
 import feature.hoyolab.model.agent.MyAgentDetail
 import feature.setting.data.PreferencesRepository
 import feature.setting.domain.LanguageUseCase
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 
 class HoYoLabAgentUseCase(
@@ -19,7 +18,10 @@ class HoYoLabAgentUseCase(
 ) {
     suspend fun getAgentsList(): Result<List<MyAgentListItem>> {
         val defaultAccountUid = preferencesRepository.getDefaultHoYoLabAccountUid().first()
-        val account = accountDao.getAccount(defaultAccountUid).filterNotNull().first()
+        // Room emits null for a row that is not there; waiting for one to appear would never end.
+        val account =
+            accountDao.getAccount(defaultAccountUid).first()
+                ?: return Result.failure(MissingHoYoLabCredentialException(defaultAccountUid))
         val languageCode = languageUseCase.getLanguage().first().officialCode
         val region = account.region
         val uid = account.uid
@@ -40,7 +42,10 @@ class HoYoLabAgentUseCase(
 
     suspend fun getAgentDetail(agentId: Int): Result<MyAgentDetail> {
         val defaultAccountUid = preferencesRepository.getDefaultHoYoLabAccountUid().first()
-        val account = accountDao.getAccount(defaultAccountUid).filterNotNull().first()
+        // Room emits null for a row that is not there; waiting for one to appear would never end.
+        val account =
+            accountDao.getAccount(defaultAccountUid).first()
+                ?: return Result.failure(MissingHoYoLabCredentialException(defaultAccountUid))
         val languageCode = languageUseCase.getLanguage().first().officialCode
         val region = account.region
         val uid = account.uid

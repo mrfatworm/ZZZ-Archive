@@ -13,6 +13,7 @@ import feature.hoyolab.data.database.stubHoYoLabAccountEntity
 import feature.hoyolab.data.repository.FakeHoYoLabAgentRepository
 import feature.hoyolab.domain.HoYoLabAgentUseCase
 import feature.hoyolab.domain.HoYoLabPreferenceUseCase
+import feature.hoyolab.model.HoYoLabLoadFailure
 import feature.hoyolab.model.agent.ShareMessage
 import feature.hoyolab.model.agent.stubMyAgentDetail
 import feature.setting.data.FakePreferenceRepository
@@ -20,6 +21,7 @@ import feature.setting.domain.FakeLanguageUseCase
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import utils.share.FakeImageShareHandler
@@ -27,9 +29,10 @@ import utils.share.ShareOutcome
 
 class MyAgentDetailViewModelTest : MainDispatcherTest() {
     private val preferencesRepository = FakePreferenceRepository(stubHoYoLabAccountEntity.uid)
+    private val agentRepository = FakeHoYoLabAgentRepository()
     private val hoYoLabAgentUseCase =
         HoYoLabAgentUseCase(
-            repository = FakeHoYoLabAgentRepository(),
+            repository = agentRepository,
             accountDao = FakeHoYoLabAccountDao(),
             preferencesRepository = preferencesRepository,
             credentialStore = FakeHoYoLabCredentialStore(),
@@ -51,6 +54,28 @@ class MyAgentDetailViewModelTest : MainDispatcherTest() {
         val state = viewModel.uiState.value
         assertEquals(stubMyAgentDetail, state.agentDetail)
         assertEquals(stubHoYoLabAccountEntity.uid.toString(), state.uid)
+    }
+
+    @Test
+    fun `GIVEN Request fails WHEN Init THEN the failure is shown`() {
+        agentRepository.setError(true)
+        val state = buildViewModel(imageShareHandler).uiState.value
+        assertEquals(HoYoLabLoadFailure.Retryable, state.loadFailure)
+        assertFalse(state.isLoading)
+    }
+
+    @Test
+    fun `GIVEN Load failed WHEN Retry succeeds THEN the detail replaces the failure`() {
+        agentRepository.setError(true)
+        val failed = buildViewModel(imageShareHandler)
+
+        agentRepository.setError(false)
+        failed.onAction(MyAgentDetailAction.Retry)
+
+        val state = failed.uiState.value
+        assertNull(state.loadFailure)
+        assertFalse(state.isLoading)
+        assertEquals(stubMyAgentDetail, state.agentDetail)
     }
 
     @Test
