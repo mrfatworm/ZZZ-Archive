@@ -48,7 +48,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import com.github.panpf.sketch.AsyncImage
 import com.github.panpf.sketch.SubcomposeAsyncImage
 import com.github.panpf.sketch.request.ComposableImageRequest
-import com.github.panpf.sketch.util.Size
 import kotlinx.coroutines.launch
 import network.assetUrl
 import ui.components.ImageNotFound
@@ -227,9 +226,11 @@ private fun GalleryThumbnail(
             )
             .clickable(onClick = onClick)
     ) {
+        // Some portraits are 3432×5280: decoding them at origin size made every pager swipe redraw a
+        // ~70 MB bitmap. Twice the thumbnail's layout size stays sharp at a fraction of that.
         SubcomposeAsyncImage(
             request = ComposableImageRequest(url) {
-                size(Size.Origin)
+                sizeMultiplier(2f)
             },
             contentDescription = null,
             modifier = Modifier.fillMaxSize(),
@@ -284,9 +285,10 @@ private fun ZoomableImage(
                 translationY = offset.y
             )
     ) {
+        // Twice the layout size leaves room to zoom without keeping an oversized portrait at full size.
         AsyncImage(
             request = ComposableImageRequest(url) {
-                size(Size.Origin)
+                sizeMultiplier(2f)
             },
             contentDescription = null,
             modifier = Modifier.fillMaxSize()
