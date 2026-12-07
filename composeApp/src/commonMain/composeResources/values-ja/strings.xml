@@ -6,7 +6,6 @@
 
     <!-- Common -->
     <string name="navigation_drawer">ナビゲーションドロワー</string>
-    <string name="yes">はい</string>
     <string name="no">いいえ</string>
     <string name="confirm">確認</string>
     <string name="cancel">キャンセル</string>
@@ -20,7 +19,6 @@
     <string name="next">次へ</string>
     <string name="loading">読み込み中...</string>
     <string name="view_detail">詳細を見る</string>
-    <string name="view_all">すべて見る</string>
     <string name="announcement">お知らせ</string>
     <string name="filter">フィルター</string>
     <string name="default">デフォルト</string>
@@ -32,21 +30,12 @@
     <string name="unknown_error">不明なエラー</string>
     <string name="visible">表示</string>
     <string name="invisible">非表示</string>
-    <string name="under_development">開発中</string>
 
     <!-- Sub System -->
     <string name="home">ホーム</string>
     <string name="agents">エージェント</string>
-    <string name="all_agents">全エージェント</string>
-    <string name="w_engines">音動機</string>
-    <string name="all_w_engines">全音動機</string>
     <string name="drives">ドライブディスク</string>
-    <string name="all_drives">全ドライブディスク</string>
-    <string name="bangboo">ボンプ</string>
-    <string name="all_bangboo">全ボンプ</string>
     <string name="setting">設定</string>
-    <string name="wiki">Wiki</string>
-    <string name="function">ツール</string>
 
     <!-- Attribute -->
     <string name="ether">エーテル</string>
@@ -66,11 +55,6 @@
     <string name="defense">防護</string>
     <string name="rupture">打破</string>
     <string name="armorer">鋭御</string>
-
-    <!-- Attack Type -->
-    <string name="pierce">貫通</string>
-    <string name="slash">斬撃</string>
-    <string name="strike">打撃</string>
 
     <!-- Faction -->
     <string name="faction">陣営</string>
@@ -107,38 +91,19 @@
     <string name="rarity">レア度</string>
     <string name="attributes">属性</string>
     <string name="attribute">属性</string>
-    <string name="hp">HP</string>
-    <string name="atk">攻撃力</string>
-    <string name="def">防御力</string>
-    <string name="hp_atk_def">HP / 攻撃 / 防御</string>
     <string name="materials">素材</string>
     <string name="skills">スキル</string>
-    <string name="expand_all">すべて展開</string>
     <string name="basic_attack">通常攻撃</string>
     <string name="dodge">回避</string>
-    <string name="dash_attack">ダッシュ攻撃</string>
-    <string name="dodge_counter">回避反撃</string>
     <string name="quick_assist">クイック支援</string>
-    <string name="defensive_assist">パリィ支援</string>
-    <string name="assist_follow_up">支援急襲</string>
     <string name="special_attack">特殊スキル</string>
-    <string name="ex_special_attack">強化特殊スキル</string>
-    <string name="chain_attack">連携スキル</string>
     <string name="ultimate">終結スキル</string>
     <string name="core_passive">コアスキル</string>
-    <string name="additional_ability">追加能力</string>
     <string name="mindscape_cinema">心象映画</string>
-    <string name="suggest_w_engines">おすすめ音動機</string>
-    <string name="suggest_drives">おすすめドライブディスク</string>
-    <string name="agent_background">エージェント設定</string>
     <string name="gallery">ギャラリー</string>
 
     <!-- W-Engine Detail -->
     <string name="w_engine_effect">音動機効果</string>
-    <string name="additional_info">追加情報</string>
-
-    <!-- Bangboo Detail -->
-    <string name="active_skill">アクティブスキル</string>
 
     <!-- Drive Detail -->
     <string name="piece_set">%1$d セット</string>
@@ -156,7 +121,6 @@
     <string name="feedback">フィードバック</string>
     <string name="privacy_policy">プライバシーポリシー</string>
     <string name="open_source">オープンソース</string>
-    <string name="coming_soon">近日公開</string>
     <string name="resource_licence">本アプリで使用しているゲーム画像、アニメーション、音声、テキストは主にZenless Zone Zero Wiki（Fandom）から取得しており、ゲーム情報をより良く提示するためにのみ使用されています。これらの素材の著作権はゼンレスゾーンゼロ/miHoYoに帰属します。特に明記がない限り、その他のコンテンツはクリエイティブ・コモンズ 表示-継承 4.0 国際（CC BY-SA 4.0）ライセンスの下で提供されています。</string>
     <string name="code_licence">GitHubのオープンソースコードはMITライセンスの下で提供されています。</string>
     <string name="contributors">コントリビューター</string>
@@ -191,8 +155,6 @@
     <string name="sync">連携</string>
     <string name="unsync">連携解除</string>
     <string name="game_server">ゲームサーバー</string>
-    <string name="account_not_found">アカウントが見つかりません</string>
-    <string name="invalid_hoYoLab_form">ゲームサーバーが未選択か、入力欄が空です。</string>
     <string name="update_at">%1$s 更新</string>
     <string name="user_profile_image">ユーザープロフィール画像</string>
     <string name="hoyolab_sync_announcement">このページで送信される情報はHoYoLabへのリクエスト処理にのみ使用され、お使いのデバイスに暗号化されて保存されます。データの収集は一切行いません。</string>
@@ -222,8 +184,6 @@
     <string name="scratch_card">スクラッチカード</string>
     <string name="video_store">レコードショップ</string>
     <string name="bounty_commissions">賞金依頼</string>
-    <string name="investigate_point">調査ポイント</string>
-    <string name="incomplete">未完了</string>
     <string name="open">営業中</string>
     <string name="check_in">チェックイン</string>
     <string name="check_in_success">チェックイン成功！</string>

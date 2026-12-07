@@ -274,8 +274,8 @@ after it, `testAndroidHostTest` + `desktopTest` on Linux and `iosSimulatorArm64T
 
 ## Conventions
 
-- New Kotlin files carry the MIT copyright header block used throughout the repo (present in 382 of
-  429 files; nothing enforces it, so it drifts).
+- New Kotlin files carry the MIT copyright header block used throughout the repo (present in about
+  nine files out of ten; nothing enforces it, so it drifts).
 - ktlint via kotlinter, configured in `.editorconfig`: `android_studio` style, 120-column limit,
   function signatures forced multiline at 2+ parameters, `@Composable` exempt from function naming.
   `ignoreLintFailures = false` — lint failures break the build.

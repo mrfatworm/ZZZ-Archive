@@ -11,8 +11,6 @@ import feature.banner.data.BannerResponse
 import feature.banner.data.stubBannerResponse
 import feature.cover.model.CoverImageListResponse
 import feature.cover.model.stubCoverImageResponse
-import feature.home.model.AssetVersionResponse
-import feature.home.model.stubAssetVersionResponse
 import feature.redeem.model.RedeemCodesResponse
 import feature.redeem.model.stubRedeemCodesResponse
 
@@ -21,12 +19,6 @@ class FakeZzzHttp : ZzzHttp {
 
     fun setError(isError: Boolean) {
         this.isError = isError
-    }
-
-    override suspend fun requestAssetVersion(): AssetVersionResponse = if (isError) {
-        throw Exception()
-    } else {
-        stubAssetVersionResponse
     }
 
     override suspend fun requestBanner(languagePath: String): BannerResponse = if (isError) {

@@ -4,7 +4,6 @@ import com.mrfatworm.zzzarchive.ZzzConfig
 import feature.agent.model.AgentsListResponse
 import feature.banner.data.BannerResponse
 import feature.cover.model.CoverImageListResponse
-import feature.home.model.AssetVersionResponse
 import feature.redeem.model.RedeemCodesResponse
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.request.get
@@ -26,8 +25,6 @@ class ZzzHttpImpl(engine: HttpClientEngine) : ZzzHttp {
                 }.bodyAsText()
         return lenientJson.decodeFromString(result)
     }
-
-    override suspend fun requestAssetVersion(): AssetVersionResponse = requestData("Version.json")
 
     override suspend fun requestBanner(languagePath: String): BannerResponse =
         requestData("Banner/$languagePath/Banner.json")

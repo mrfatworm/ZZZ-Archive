@@ -6,7 +6,6 @@
 
     <!-- Common -->
     <string name="navigation_drawer">導航列</string>
-    <string name="yes">是</string>
     <string name="no">否</string>
     <string name="confirm">確認</string>
     <string name="cancel">取消</string>
@@ -20,7 +19,6 @@
     <string name="next">下一個</string>
     <string name="loading">載入中...</string>
     <string name="view_detail">查看詳情</string>
-    <string name="view_all">查看全部</string>
     <string name="announcement">公告</string>
     <string name="filter">條件過濾</string>
     <string name="default">預設</string>
@@ -32,21 +30,12 @@
     <string name="unknown_error">未知的錯誤</string>
     <string name="visible">顯示</string>
     <string name="invisible">隱藏</string>
-    <string name="under_development">開發中功能</string>
 
     <!-- Sub System -->
     <string name="home">首頁</string>
     <string name="agents">代理人</string>
-    <string name="all_agents">全部代理人</string>
-    <string name="w_engines">音擎</string>
-    <string name="all_w_engines">全部音擎</string>
     <string name="drives">驅動光碟</string>
-    <string name="all_drives">全部驅動光碟</string>
-    <string name="bangboo">邦布</string>
-    <string name="all_bangboo">全部邦布</string>
     <string name="setting">設定</string>
-    <string name="wiki">Wiki</string>
-    <string name="function">工具</string>
 
     <!-- Attribute -->
     <string name="ether">以太</string>
@@ -66,11 +55,6 @@
     <string name="defense">防護</string>
     <string name="rupture">命破</string>
     <string name="armorer">鋒御</string>
-
-    <!-- Attack Type -->
-    <string name="pierce">穿透</string>
-    <string name="slash">斬擊</string>
-    <string name="strike">打擊</string>
 
     <!-- Faction -->
     <string name="faction">陣營</string>
@@ -107,38 +91,19 @@
     <string name="rarity">稀有度</string>
     <string name="attributes">屬性</string>
     <string name="attribute">屬性</string>
-    <string name="hp">生命值</string>
-    <string name="atk">攻擊力</string>
-    <string name="def">防禦力</string>
-    <string name="hp_atk_def">生命 / 攻擊 / 防禦</string>
     <string name="materials">素材</string>
     <string name="skills">技能</string>
-    <string name="expand_all">全部展開</string>
     <string name="basic_attack">普通攻擊</string>
     <string name="dodge">閃避</string>
-    <string name="dash_attack">衝刺攻擊</string>
-    <string name="dodge_counter">閃避反擊</string>
     <string name="quick_assist">快速支援</string>
-    <string name="defensive_assist">招架支援</string>
-    <string name="assist_follow_up">支援突擊</string>
     <string name="special_attack">特殊技</string>
-    <string name="ex_special_attack">強化特殊技</string>
-    <string name="chain_attack">連攜技</string>
     <string name="ultimate">終結技</string>
     <string name="core_passive">核心被動</string>
-    <string name="additional_ability">額外能力</string>
     <string name="mindscape_cinema">意象影畫</string>
-    <string name="suggest_w_engines">推薦音擎</string>
-    <string name="suggest_drives">推薦驅動光碟</string>
-    <string name="agent_background">代理人設定</string>
     <string name="gallery">畫廊</string>
 
     <!-- W-Engine Detail -->
     <string name="w_engine_effect">音擎效果</string>
-    <string name="additional_info">更多訊息</string>
-
-    <!-- Bangboo Detail -->
-    <string name="active_skill">主動技</string>
 
     <!-- Drive Detail -->
     <string name="piece_set">%1$d 件套裝</string>
@@ -156,7 +121,6 @@
     <string name="feedback">意見回饋</string>
     <string name="privacy_policy">隱私政策</string>
     <string name="open_source">開放原始碼</string>
-    <string name="coming_soon">即將開放</string>
     <string name="resource_licence">App 中使用的遊戲圖片、動畫、音訊和文本原文，僅為更好地展示遊戲資料，大多來自 Zenless Zone Zero Wiki（Fandom），其版權歸 絕區零/米哈遊所有。除非另有聲明，其他內容均採用「姓名標示─相同方式分享 4.0 國際」（CC BY-SA 4.0）授權。</string>
     <string name="code_licence">GitHub 上的開源程式碼採用 MIT 授權條款。</string>
     <string name="contributors">貢獻者</string>
@@ -191,8 +155,6 @@
     <string name="sync">同步</string>
     <string name="unsync">取消同步</string>
     <string name="game_server">遊戲伺服器</string>
-    <string name="account_not_found">查無帳號</string>
-    <string name="invalid_hoYoLab_form">遊戲伺服器未選擇或輸入內容為空</string>
     <string name="update_at">%1$s 更新</string>
     <string name="user_profile_image">使用者頭像</string>
     <string name="hoyolab_sync_announcement">本頁面提交的資料僅用於 HoYoLab 的請求處理，並加密儲存在您的裝置中。我們不會蒐集任何資訊。</string>
@@ -222,8 +184,6 @@
     <string name="scratch_card">刮刮樂</string>
     <string name="video_store">錄音帶店</string>
     <string name="bounty_commissions">懸賞委託</string>
-    <string name="investigate_point">調查點數</string>
-    <string name="incomplete">未完成</string>
     <string name="open">營業中</string>
     <string name="check_in">簽到</string>
     <string name="check_in_success">簽到成功！</string>

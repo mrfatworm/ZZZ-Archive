@@ -10,8 +10,6 @@ import feature.feedback.data.GoogleDocRepository
 import feature.feedback.data.GoogleDocRepositoryImpl
 import feature.forum.data.ForumRepository
 import feature.forum.data.ForumRepositoryImpl
-import feature.home.data.AssetVersionRepository
-import feature.home.data.AssetVersionRepositoryImpl
 import feature.hoyolab.data.credential.HoYoLabCredentialStore
 import feature.hoyolab.data.credential.KSafeHoYoLabCredentialStore
 import feature.hoyolab.data.crypto.ZzzCrypto
@@ -35,7 +33,6 @@ import org.koin.dsl.module
 val repositoryModule = module {
     single<SystemConfigRepository> { SystemConfigRepositoryImpl(get()) }
     single<PreferencesRepository> { PreferencesRepositoryImpl(get()) }
-    single<AssetVersionRepository> { AssetVersionRepositoryImpl(get()) }
     single<BannerRepository> { BannerRepositoryImpl(get()) }
     single<OfficialNewsRepository> { OfficialNewsRepositoryImpl(get()) }
     single<PixivRepository> { PixivRepositoryImpl(get()) }

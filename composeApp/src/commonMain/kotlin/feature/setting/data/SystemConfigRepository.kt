@@ -11,12 +11,4 @@ interface SystemConfigRepository {
     fun getBannerIgnoreId(): Flow<Int>
 
     suspend fun setBannerIgnoreId(value: Int)
-
-    fun getCoverImageDBVersion(): Flow<Int>
-
-    suspend fun setCoverImageDBVersion(value: Int)
-
-    fun getAgentListDBVersion(): Flow<Int>
-
-    suspend fun setAgentListDBVersion(value: Int)
 }

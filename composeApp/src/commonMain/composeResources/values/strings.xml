@@ -6,7 +6,6 @@
 
     <!-- Common -->
     <string name="navigation_drawer">Navigation Drawer</string>
-    <string name="yes">Yes</string>
     <string name="no">No</string>
     <string name="confirm">Confirm</string>
     <string name="cancel">Cancel</string>
@@ -20,7 +19,6 @@
     <string name="next">Next</string>
     <string name="loading">Loading...</string>
     <string name="view_detail">View Detail</string>
-    <string name="view_all">View All</string>
     <string name="announcement">Announcement</string>
     <string name="filter">Filter</string>
     <string name="default">Default</string>
@@ -32,21 +30,12 @@
     <string name="unknown_error">Unknown Error</string>
     <string name="visible">Visible</string>
     <string name="invisible">Invisible</string>
-    <string name="under_development">Under Development</string>
 
     <!-- Sub System -->
     <string name="home">Home</string>
     <string name="agents">Agents</string>
-    <string name="all_agents">All Agents</string>
-    <string name="w_engines">W-Engines</string>
-    <string name="all_w_engines">All W-Engines</string>
     <string name="drives">Drives</string>
-    <string name="all_drives">All Drives</string>
-    <string name="bangboo">Bangboo</string>
-    <string name="all_bangboo">All Bangboo</string>
     <string name="setting">Setting</string>
-    <string name="wiki">Wiki</string>
-    <string name="function">Tools</string>
 
     <!-- Attribute -->
     <string name="ether">Ether</string>
@@ -66,11 +55,6 @@
     <string name="defense">Defense</string>
     <string name="rupture">Rupture</string>
     <string name="armorer">Armorer</string>
-
-    <!-- Attack Type -->
-    <string name="pierce">Pierce</string>
-    <string name="slash">Slash</string>
-    <string name="strike">Strike</string>
 
     <!-- Faction -->
     <string name="faction">Faction</string>
@@ -107,38 +91,19 @@
     <string name="rarity">Rarity</string>
     <string name="attributes">Attributes</string>
     <string name="attribute">Attribute</string>
-    <string name="hp">HP</string>
-    <string name="atk">ATK</string>
-    <string name="def">DEF</string>
-    <string name="hp_atk_def">HP / ATK / DEF</string>
     <string name="materials">Materials</string>
     <string name="skills">Skills</string>
-    <string name="expand_all">Expand All</string>
     <string name="basic_attack">Basic Attack</string>
     <string name="dodge">Dodge</string>
-    <string name="dash_attack">Dash Attack</string>
-    <string name="dodge_counter">Dodge Counter</string>
     <string name="quick_assist">Quick Assist</string>
-    <string name="defensive_assist">Defensive Assist</string>
-    <string name="assist_follow_up">Assist Follow Up</string>
     <string name="special_attack">Special Attack</string>
-    <string name="ex_special_attack">Ex Special Attack</string>
-    <string name="chain_attack">Chain Attack</string>
     <string name="ultimate">Ultimate</string>
     <string name="core_passive">Core Passive</string>
-    <string name="additional_ability">Additional Ability</string>
     <string name="mindscape_cinema">Mindscape Cinema</string>
-    <string name="suggest_w_engines">Recommended W-Engines</string>
-    <string name="suggest_drives">Recommended Drives</string>
-    <string name="agent_background">Agent Background</string>
     <string name="gallery">Gallery</string>
 
     <!-- W-Engine Detail -->
     <string name="w_engine_effect">W-Engine Effect</string>
-    <string name="additional_info">Additional Info</string>
-
-    <!-- Bangboo Detail -->
-    <string name="active_skill">Active Skill</string>
 
     <!-- Drive Detail -->
     <string name="piece_set">Piece Set %1$d</string>
@@ -156,7 +121,6 @@
     <string name="feedback">Feedback</string>
     <string name="privacy_policy">Privacy Policy</string>
     <string name="open_source">Open Source</string>
-    <string name="coming_soon">Coming Soon</string>
     <string name="resource_licence">The game images, animations, audio, and original text used on this App are primarily sourced from the Zenless Zone Zero Wiki (Fandom) and are used solely to better present game information. The copyright for these materials belongs to Zenless Zone Zero/miHoYo. Unless otherwise stated, other content is licensed under the Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0) license.</string>
     <string name="code_licence">The open-source code on GitHub is licensed under the MIT License.</string>
     <string name="contributors">Contributors</string>
@@ -191,8 +155,6 @@
     <string name="sync">Sync</string>
     <string name="unsync">Unsync</string>
     <string name="game_server">Game Server</string>
-    <string name="account_not_found">Account Not Found</string>
-    <string name="invalid_hoYoLab_form">Unspecified game server or empty input field.</string>
     <string name="update_at">%1$s updated</string>
     <string name="user_profile_image">User Profile Image</string>
     <string name="hoyolab_sync_announcement">The information submitted on this page is solely used for processing requests in HoYoLab and is encrypted and stored on your device. We do not collect any data.</string>
@@ -222,8 +184,6 @@
     <string name="scratch_card">Scratch Card</string>
     <string name="video_store">Video Store</string>
     <string name="bounty_commissions">Bounty Commissions</string>
-    <string name="investigate_point">Investigate Point</string>
-    <string name="incomplete">Incomplete</string>
     <string name="open">Open</string>
     <string name="check_in">Check In</string>
     <string name="check_in_success">Check In Success !</string>
