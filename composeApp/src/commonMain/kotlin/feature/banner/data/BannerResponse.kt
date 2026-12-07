@@ -8,19 +8,23 @@ package feature.banner.data
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
+/**
+ * Only what a banner cannot be shown without is required. Everything else has a default, so a
+ * field dropped from the asset JSON does not stop installed versions from reading the file.
+ */
 @Serializable
 data class BannerResponse(
     @SerialName("banner_id")
     val id: Int,
     val title: String,
-    val url: String,
+    val url: String = "",
     @SerialName("url_desc")
-    val urlDesc: String,
-    val route: String,
+    val urlDesc: String = "",
+    val route: String = "",
     @SerialName("route_desc")
-    val routeDesc: String,
-    val level: String,
-    val ignorable: Boolean
+    val routeDesc: String = "",
+    val level: String = "",
+    val ignorable: Boolean = true
 ) {
     fun getBannerLevel(): BannerLevel = when (level) {
         "warning" -> BannerLevel.Warning

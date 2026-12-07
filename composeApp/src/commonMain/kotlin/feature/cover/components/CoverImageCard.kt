@@ -79,7 +79,10 @@ fun CoverImageCard(coverImages: List<CoverImageListItemEntity>) {
                                 interactionSource = interactionSource,
                                 indication = null
                             ) {
-                                urlHandler.openUriSafe(image.artworkUrl)
+                                // The credits are optional in the asset JSON.
+                                if (image.artworkUrl.isNotBlank()) {
+                                    urlHandler.openUriSafe(image.artworkUrl)
+                                }
                             }.blur(if (isPressed.value || isHovered.value) 8.dp else 0.dp),
                     request = ComposableImageRequest(image.imageUrl) {
                         size(Size.Origin)

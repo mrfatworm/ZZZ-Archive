@@ -146,6 +146,11 @@ Keystore/Keychain equivalent that the app alone can reach, so anything running a
 still get at the key. What it buys there is a key that differs per machine instead of one shared by
 every install.
 
+On Android neither half is backed up: `backup_rules.xml` and `data_extraction_rules.xml`
+(`androidApp/src/main/res/xml/`) exclude `HoYoLabAccountDB` and KSafe's own store from cloud backup
+and device transfer, because the Keystore key does not travel and a restored account could never
+sign in. A new file that depends on that key needs a line in both.
+
 Until 1.7.x the cookies sat in Room, AES-CBC encrypted under `ZzzConfig.AES_KEY` — one constant
 baked into the binary, and a *public* constant in any build made from these sources.
 `HoYoLabCredentialMigrationUseCase`, run from `InitViewModel` before anything else, moves them

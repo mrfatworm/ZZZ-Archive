@@ -54,6 +54,22 @@ class ZzzHttpImplTest {
     }
 
     @Test
+    fun `Cover image without its credits still decodes`() = runTest {
+        val http = httpReturning("""{"cover_images":[{"id":5}]}""")
+        val image = http.requestCoverImage().coverImages.single()
+        assertEquals(5, image.id)
+        assertEquals("", image.authorName)
+    }
+
+    @Test
+    fun `Banner with only an id and a title still decodes`() = runTest {
+        val banner = httpReturning("""{"banner_id":9,"title":"t"}""").requestBanner("en")
+        assertEquals(9, banner.id)
+        assertEquals("", banner.url)
+        assertEquals(true, banner.ignorable)
+    }
+
+    @Test
     fun `Malformed JSON still fails`() = runTest {
         val http = httpReturning("""{"agents":""")
         assertFailsWith<SerializationException> { http.requestAgentsList() }

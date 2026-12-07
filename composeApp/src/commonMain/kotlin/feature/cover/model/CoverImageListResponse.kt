@@ -14,20 +14,24 @@ data class CoverImageListResponse(
     val coverImages: List<CoverImageListItemResponse>
 )
 
+/**
+ * Only the id is required: it names the image file. The credits have defaults, so a field dropped
+ * from the asset JSON does not stop installed versions from reading the whole list.
+ */
 @Serializable
 data class CoverImageListItemResponse(
     @SerialName("id")
     val id: Int,
     @SerialName("artwork_url")
-    val artworkUrl: String,
+    val artworkUrl: String = "",
     @SerialName("artwork_name")
-    val artworkName: String,
+    val artworkName: String = "",
     @SerialName("artwork_description")
-    val artworkDescription: String,
+    val artworkDescription: String = "",
     @SerialName("author_url")
-    val authorUrl: String,
+    val authorUrl: String = "",
     @SerialName("author_name")
-    val authorName: String
+    val authorName: String = ""
 )
 
 val stubCoverImageResponse =

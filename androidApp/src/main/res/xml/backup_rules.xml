@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Auto Backup on Android 11 and below. Keep in step with data_extraction_rules.xml. -->
+<full-backup-content>
+    <!-- The linked HoYoLab accounts. Their cookies are encrypted under an Android Keystore key
+         that never leaves the device, so a restored row could not be signed in with: the user
+         links the account again instead of finding one that silently fails. -->
+    <exclude domain="database" path="hoyolab_account_list.db" />
+    <exclude domain="database" path="hoyolab_account_list.db-wal" />
+    <exclude domain="database" path="hoyolab_account_list.db-shm" />
+    <exclude domain="database" path="hoyolab_account_list.db.lck" />
+    <!-- KSafe's store: ciphertext only that Keystore key can read. -->
+    <exclude domain="file" path="datastore/eu_anifantakis_ksafe_datastore.preferences_pb" />
+    <!-- Downloaded again on first launch. -->
+    <exclude domain="database" path="zzz_cache.db" />
+    <exclude domain="database" path="zzz_cache.db-wal" />
+    <exclude domain="database" path="zzz_cache.db-shm" />
+    <exclude domain="database" path="zzz_cache.db.lck" />
+</full-backup-content>
