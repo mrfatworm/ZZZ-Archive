@@ -113,7 +113,9 @@ Repositories do **not** return network responses to the UI. The pattern is:
 a refresh.
 
 There are **two Room databases**, split by migration policy rather than by feature — both built in
-`databaseModule`, each with its own folder under `composeApp/schemas/`:
+`databaseModule`, each with its own folder of exported schema JSON under `composeApp/schemas/`.
+Those files are committed: commit the new one with any version bump, because a migration for
+`HoYoLabAccountDB` is written and tested against the version before it.
 
 - `ZzzCacheDB` (`database/`) holds every re-downloadable table — currently `AgentsListItemEntity`
   and `CoverImageListItemEntity`, one DAO each. It is built with
@@ -185,8 +187,10 @@ repo's notify job pushes new codes to the app through FCM only once raw serves t
 `initKoin()` in `di/InitKoin.kt` registers six modules: `platformModule` (an `expect val`,
 `actual` per platform), `databaseModule`, `dataStoreModule`, `repositoryModule`, `useCaseModule`,
 `viewModelModule`. Each platform shell calls `initKoin` at startup. ViewModels are obtained in
-Composables with `koinViewModel()`; constructor injection everywhere else. The two DataStores are
-distinguished by Koin qualifiers `named("PreferenceDataStore")` / `named("ConfigDataStore")`.
+Composables with `koinViewModel()`; constructor injection everywhere else.
+
+There is one DataStore, the file `zzz.preferences_pb`, and `PreferencesRepository` and
+`SystemConfigRepository` both write to it — so their keys share a namespace and must stay distinct.
 
 ### Design system
 
@@ -257,19 +261,23 @@ extend **`MainDispatcherTest`** (`commonTest/kotlin/MainDispatcherTest.kt`), the
 replacement for the old JUnit 4 `MainDispatcherRule`; it installs an `UnconfinedTestDispatcher` from
 its `init` block so the ViewModel can be built in a subclass property initializer.
 
-`testAndroidHostTest` compiles and runs `commonTest`, so it is a sufficient local gate, but CI runs
-`testAndroidHostTest` + `desktopTest` on Linux and `iosSimulatorArm64Test` on macOS.
+`testAndroidHostTest` compiles and runs `commonTest`, but only for the JVM: code that Kotlin/Native
+rejects still passes it. So the local gate for a change to `commonMain` or `commonTest` adds
+`:composeApp:compileTestKotlinIosSimulatorArm64`. Nothing gates a push to `main` on GitHub; CI runs
+after it, `testAndroidHostTest` + `desktopTest` on Linux and `iosSimulatorArm64Test` on macOS.
 `desktopTest` and `iosTest` add only a placeholder test each of their own.
 
 ## Conventions
 
-- New Kotlin files carry the MIT copyright header block used throughout the repo (present in 311 of
-  357 files; nothing enforces it, so it drifts).
+- New Kotlin files carry the MIT copyright header block used throughout the repo (present in 382 of
+  429 files; nothing enforces it, so it drifts).
 - ktlint via kotlinter, configured in `.editorconfig`: `android_studio` style, 120-column limit,
   function signatures forced multiline at 2+ parameters, `@Composable` exempt from function naming.
   `ignoreLintFailures = false` — lint failures break the build.
 - Version catalog (`gradle/libs.versions.toml`) is the only place versions are declared;
-  `zzzVersionName` / `zzzVersionCode` there drive every platform's packaging.
+  `zzzVersionName` / `zzzVersionCode` there drive Android and desktop packaging. iOS does not read
+  them: `CFBundleShortVersionString` / `CFBundleVersion` in `iosApp/iosApp/Info.plist` are bumped by
+  hand in the same commit.
 - `main` is the development branch, `release/x.x.x` are release branches, and hotfixes pushed to
   `release/**` auto-forward-port to `main` via `.github/workflows/forward-port-hotfix.yml`.
 - **Finishing a change: squash merge straight into `main`** — one feature, one clean commit. The

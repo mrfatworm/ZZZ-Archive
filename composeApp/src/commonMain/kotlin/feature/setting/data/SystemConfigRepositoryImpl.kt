@@ -46,8 +46,4 @@ class SystemConfigRepositoryImpl(private val dataStore: DataStore<Preferences>) 
     override suspend fun setAgentListDBVersion(value: Int) {
         dataStore.edit { it[agentsListDBVersion] = value }
     }
-
-    override suspend fun clear() {
-        dataStore.edit { it.clear() }
-    }
 }

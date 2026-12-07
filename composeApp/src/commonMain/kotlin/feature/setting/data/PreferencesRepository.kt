@@ -54,6 +54,4 @@ interface PreferencesRepository {
     fun getAnnouncedRedeemCodes(): Flow<Set<String>?>
 
     suspend fun setAnnouncedRedeemCodes(value: Set<String>)
-
-    suspend fun clear()
 }

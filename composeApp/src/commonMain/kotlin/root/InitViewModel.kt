@@ -34,7 +34,6 @@ class InitViewModel(
     private val contentStores = mutableMapOf<Language, ViewModelStore>()
 
     init {
-        // settingsRepository.clear() // For test
         viewModelScope.launch {
             // Ahead of everything else, and not in a child coroutine: `isLoading` drops as soon as
             // the theme arrives, and no screen may read a credential before it has been moved.

@@ -1,6 +1,6 @@
 ---
 name: squash-merge
-description: 把 feature 分支以 squash merge 收進 main 的收尾流程（單人開發、不發 PR，取代 PR 流程）。流程：pre-flight → 問要不要 code-review → 同步 main 並 rebase → 跑 gate（lintKotlin + testAndroidHostTest，動到哪個平台再補那個平台）→ squash 進 main、push、刪分支。純文件變更跳過 gate 改走一致性自查。觸發關鍵字：squash merge、merge to main、合併到 main、合併進 main、收尾這個功能、把這支分支併回 main、merge 這個 feature、完成功能合併、可以 merge 了嗎、finish this feature。只要使用者想把分支工作併進 main，即使沒講「squash」都用這個 skill。
+description: 把 feature 分支以 squash merge 收進 main 的收尾流程（單人開發、不發 PR，取代 PR 流程）。流程：pre-flight → 問要不要 code-review → 同步 main 並 rebase → 跑 gate（lintKotlin + testAndroidHostTest，動到共用程式補 iOS 測試編譯，動到哪個平台再補那個平台）→ squash 進 main、push、刪分支。純文件變更跳過 gate 改走一致性自查。觸發關鍵字：squash merge、merge to main、合併到 main、合併進 main、收尾這個功能、把這支分支併回 main、merge 這個 feature、完成功能合併、可以 merge 了嗎、finish this feature。只要使用者想把分支工作併進 main，即使沒講「squash」都用這個 skill。
 ---
 
 # Squash Merge to main
@@ -76,6 +76,7 @@ unknown task。分支動到平台專屬的程式時，同一行再補上那個�
 
 | 動到的路徑 | 加跑 |
 |---|---|
+| `composeApp/src/commonMain/**`、`composeApp/src/commonTest/**` | `:composeApp:compileTestKotlinIosSimulatorArm64`（macOS）：`testAndroidHostTest` 只在 JVM 上編譯，Kotlin/Native 才會報的錯它抓不到，而 `main` 沒有合併前的 CI |
 | `composeApp/src/androidMain/**`、`androidApp/**` | `:androidApp:compileDevDebugKotlin` |
 | `composeApp/src/desktopMain/**`、`desktopApp/**` | `:composeApp:desktopTest :desktopApp:compileKotlin` |
 | `composeApp/src/iosMain/**` | `:composeApp:iosSimulatorArm64Test`（macOS） |

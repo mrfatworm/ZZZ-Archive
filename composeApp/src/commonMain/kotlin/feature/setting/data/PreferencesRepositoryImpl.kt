@@ -122,8 +122,4 @@ class PreferencesRepositoryImpl(private val dataStore: DataStore<Preferences>) :
     override suspend fun setAnnouncedRedeemCodes(value: Set<String>) {
         dataStore.edit { it[announcedRedeemCodesKey] = value }
     }
-
-    override suspend fun clear() {
-        dataStore.edit { it.clear() }
-    }
 }

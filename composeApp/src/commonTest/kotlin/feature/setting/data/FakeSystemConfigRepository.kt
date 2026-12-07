@@ -39,13 +39,4 @@ class FakeSystemConfigRepository : SystemConfigRepository {
     override suspend fun setAgentListDBVersion(value: Int) {
         agentListDBVersion = value
     }
-
-    override suspend fun clear() {
-        bannerIgnoreId = 0
-        coverImageDBVersion = 0
-        agentListDBVersion = 0
-        wEngineListDBVersion = 0
-        bangbooListDBVersion = 0
-        driveListDBVersion = 0
-    }
 }

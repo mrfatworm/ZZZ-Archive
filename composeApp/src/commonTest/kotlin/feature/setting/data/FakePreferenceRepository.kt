@@ -97,9 +97,4 @@ class FakePreferenceRepository(
     override suspend fun setAnnouncedRedeemCodes(value: Set<String>) {
         announcedRedeemCodes.value = value
     }
-
-    override suspend fun clear() {
-        isDarkTheme = true
-        language.value = Language.English.code
-    }
 }

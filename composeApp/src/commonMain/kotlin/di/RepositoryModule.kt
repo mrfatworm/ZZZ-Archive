@@ -30,12 +30,11 @@ import feature.setting.data.PreferencesRepository
 import feature.setting.data.PreferencesRepositoryImpl
 import feature.setting.data.SystemConfigRepository
 import feature.setting.data.SystemConfigRepositoryImpl
-import org.koin.core.qualifier.named
 import org.koin.dsl.module
 
 val repositoryModule = module {
-    single<SystemConfigRepository> { SystemConfigRepositoryImpl(get(named("ConfigDataStore"))) }
-    single<PreferencesRepository> { PreferencesRepositoryImpl(get(named("PreferenceDataStore"))) }
+    single<SystemConfigRepository> { SystemConfigRepositoryImpl(get()) }
+    single<PreferencesRepository> { PreferencesRepositoryImpl(get()) }
     single<AssetVersionRepository> { AssetVersionRepositoryImpl(get()) }
     single<BannerRepository> { BannerRepositoryImpl(get()) }
     single<OfficialNewsRepository> { OfficialNewsRepositoryImpl(get()) }

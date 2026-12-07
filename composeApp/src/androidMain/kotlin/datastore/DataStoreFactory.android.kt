@@ -11,8 +11,4 @@ actual class DataStoreFactory(private val context: Context) {
     actual fun getPreferenceDataStore() = createDataStore(
         producePath = { context.filesDir.resolve(DATA_STORE_PREF_FILE_NAME).absolutePath }
     )
-
-    actual fun getConfigDataStore() = createDataStore(
-        producePath = { context.filesDir.resolve(DATA_STORE_CONFIG_FILE_NAME).absolutePath }
-    )
 }

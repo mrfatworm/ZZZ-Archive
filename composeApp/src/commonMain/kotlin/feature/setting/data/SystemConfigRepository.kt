@@ -19,6 +19,4 @@ interface SystemConfigRepository {
     fun getAgentListDBVersion(): Flow<Int>
 
     suspend fun setAgentListDBVersion(value: Int)
-
-    suspend fun clear()
 }

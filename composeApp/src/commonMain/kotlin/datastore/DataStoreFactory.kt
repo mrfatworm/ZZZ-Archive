@@ -15,19 +15,23 @@ import okio.Path.Companion.toPath
 
 expect class DataStoreFactory {
     fun getPreferenceDataStore(): DataStore<Preferences>
-
-    fun getConfigDataStore(): DataStore<Preferences>
 }
 
 internal const val DATA_STORE_PREF_FILE_NAME = "zzz.preferences_pb"
-internal const val DATA_STORE_CONFIG_FILE_NAME = "zzz.configs_pb"
 private lateinit var dataStore: DataStore<Preferences>
 
 @OptIn(InternalCoroutinesApi::class)
 private val lock = SynchronizedObject()
 
 /**
- * Gets the singleton DataStore instance, creating it if necessary.
+ * Gets the one DataStore of the app, creating it if necessary: a second instance on the same file
+ * would make DataStore throw.
+ *
+ * Everything lives in this single file. There used to be a second factory method for a separate
+ * "config" store, but it went through this same singleton, which hands back whichever store was
+ * created first. The preferences store is read at startup, before anything asks for the config
+ * one, so the banner's ignore id was written to `zzz.preferences_pb` too. A `zzz.configs_pb` left
+ * on a device is not read.
  */
 @OptIn(InternalCoroutinesApi::class)
 fun createDataStore(producePath: () -> String): DataStore<Preferences> = synchronized(lock) {
