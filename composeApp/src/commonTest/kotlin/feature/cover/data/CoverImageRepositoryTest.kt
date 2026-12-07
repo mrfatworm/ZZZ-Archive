@@ -6,7 +6,9 @@
 package feature.cover.data
 
 import feature.cover.data.database.FakeCoverImagesListDao
+import feature.cover.data.database.stubCoverImageListItemEntity
 import feature.cover.data.repository.CoverImageRepositoryImpl
+import feature.cover.model.CoverImageListResponse
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.flow.first
@@ -30,6 +32,22 @@ class CoverImageRepositoryTest {
         repository.requestAndUpdateCoverImagesListDB()
         val result = repository.getCoverImagesList().first()
         assertEquals(2, result.size)
+    }
+
+    @Test
+    fun `GIVEN Local cover image is gone from remote WHEN Request cover images list THEN it is dropped`() = runTest {
+        database.setCoverImagesList(listOf(stubCoverImageListItemEntity.copy(id = 999)))
+        repository.requestAndUpdateCoverImagesListDB()
+        val result = repository.getCoverImagesList().first()
+        assertEquals(setOf(1, 2), result.map { it.id }.toSet())
+    }
+
+    @Test
+    fun `GIVEN Remote cover images list is empty WHEN Request cover images list THEN local DB is kept`() = runTest {
+        httpClient.coverImageResponse = CoverImageListResponse(coverImages = emptyList())
+        repository.requestAndUpdateCoverImagesListDB()
+        val result = repository.getCoverImagesList().first()
+        assertEquals(1, result.size)
     }
 
     @Test

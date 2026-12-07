@@ -19,6 +19,10 @@ interface AgentsListDao {
     @Query("SELECT * FROM AgentsListItemEntity")
     fun getAgentsList(): Flow<List<AgentsListItemEntity>>
 
+    /** Drops the agents the asset repo no longer lists, after [setAgentsList] wrote the rest. */
+    @Query("DELETE FROM AgentsListItemEntity WHERE id NOT IN (:ids)")
+    suspend fun deleteAgentsExcept(ids: List<Int>)
+
     @Query("DELETE FROM AgentsListItemEntity")
     suspend fun deleteAgentsList()
 }

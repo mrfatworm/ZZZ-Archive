@@ -6,6 +6,8 @@
 package feature.agent.data.repository
 
 import feature.agent.data.database.FakeAgentListDao
+import feature.agent.data.database.stubAgentsListItemEntity
+import feature.agent.model.AgentsListResponse
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.flow.first
@@ -29,6 +31,22 @@ class AgentRepositoryImplTest {
         repository.requestAndUpdateAgentsListDB()
         val result = repository.getAgentsList().first()
         assertEquals(3, result.size)
+    }
+
+    @Test
+    fun `GIVEN Local agent is gone from remote WHEN Request agents list THEN it is dropped`() = runTest {
+        agentsListDao.setAgentsList(listOf(stubAgentsListItemEntity.copy(id = 999)))
+        repository.requestAndUpdateAgentsListDB()
+        val result = repository.getAgentsList().first()
+        assertEquals(setOf(3, 4, 16), result.map { it.id }.toSet())
+    }
+
+    @Test
+    fun `GIVEN Remote agents list is empty WHEN Request agents list THEN local DB is kept`() = runTest {
+        httpClient.agentsListResponse = AgentsListResponse(agents = emptyList())
+        repository.requestAndUpdateAgentsListDB()
+        val result = repository.getAgentsList().first()
+        assertEquals(1, result.size)
     }
 
     @Test

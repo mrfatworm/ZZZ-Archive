@@ -24,7 +24,7 @@ class ZzzHttpImpl(engine: HttpClientEngine) : ZzzHttp {
                 .get {
                     url.appendPathSegments(path)
                 }.bodyAsText()
-        return Json.decodeFromString(result)
+        return lenientJson.decodeFromString(result)
     }
 
     override suspend fun requestAssetVersion(): AssetVersionResponse = requestData("Version.json")

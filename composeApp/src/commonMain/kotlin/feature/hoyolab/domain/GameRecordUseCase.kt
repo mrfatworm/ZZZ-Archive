@@ -30,11 +30,18 @@ class GameRecordUseCase(
         val account = accountDao.getAccount(defaultAccountUid).filterNotNull().first()
         val region = account.region
         val uid = account.uid
-        // Without a credential the row can never be synced again, so it is dropped rather than
-        // left behind as an account that silently fails on every poll.
         val credential = credentialStore.read(uid) ?: run {
-            accountDao.deleteAccount(uid)
-            preferencesRepository.setDefaultHoYoLabAccountUid(0)
+            // Without a credential the row can never be synced again, so it is dropped rather than
+            // left behind as an account that silently fails on every poll. Not while the move out
+            // of Room is unfinished, though: a migration that failed is retried on the next
+            // launch, and until then this row holds the only copy of the cookies.
+            if (preferencesRepository.getHoYoLabCredentialsMigrated().first()) {
+                accountDao.deleteAccount(uid)
+                // Another linked account takes over as the default, as it does when the user
+                // unlinks one by hand.
+                val nextUid = accountDao.getAccountList().first().firstOrNull()?.uid ?: 0
+                preferencesRepository.setDefaultHoYoLabAccountUid(nextUid)
+            }
             return Result.failure(MissingHoYoLabCredentialException(uid))
         }
         hoYoLabConfigRepository.requestGameRecord(

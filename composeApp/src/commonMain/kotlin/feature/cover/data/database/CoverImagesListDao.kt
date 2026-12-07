@@ -19,6 +19,10 @@ interface CoverImagesListDao {
     @Query("SELECT * FROM CoverImageListItemEntity")
     fun getCoverImagesList(): Flow<List<CoverImageListItemEntity>>
 
+    /** Drops the covers the asset repo no longer lists, after [setCoverImagesList] wrote the rest. */
+    @Query("DELETE FROM CoverImageListItemEntity WHERE id NOT IN (:ids)")
+    suspend fun deleteCoverImagesExcept(ids: List<Int>)
+
     @Query("DELETE FROM CoverImageListItemEntity")
     suspend fun deleteCoverImagesList()
 }

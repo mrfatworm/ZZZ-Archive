@@ -8,6 +8,7 @@ package feature.cover.data.repository
 import feature.cover.data.database.CoverImageListItemEntity
 import feature.cover.data.database.CoverImagesListDao
 import feature.cover.data.mapper.toCoverImageListItemEntity
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import network.ZzzHttp
@@ -24,8 +25,17 @@ class CoverImageRepositoryImpl(private val httpClient: ZzzHttp, private val data
 
     override suspend fun requestAndUpdateCoverImagesListDB(): Result<Unit> = try {
         val result = httpClient.requestCoverImage()
-        database.setCoverImagesList(result.coverImages.map { it.toCoverImageListItemEntity() })
+        val entities = result.coverImages.map { it.toCoverImageListItemEntity() }
+        // Write first, prune second: a cover the asset repo dropped must not linger in the cache,
+        // and the table never passes through an empty state on the way. An empty list is taken
+        // for a bad publish, not for every cover being gone, and prunes nothing.
+        database.setCoverImagesList(entities)
+        if (entities.isNotEmpty()) {
+            database.deleteCoverImagesExcept(entities.map { it.id })
+        }
         Result.success(Unit)
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: Exception) {
         Result.failure(e)
     }

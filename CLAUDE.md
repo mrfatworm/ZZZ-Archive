@@ -243,6 +243,10 @@ platforms run the same suite. There are no mocks: hand-written `Fake*` classes l
 tests they serve (`FakeZzzHttp`, `FakeAgentListDao`, `FakeAgentRepository`, …). Reuse the existing
 Fake instead of reaching for a mocking library.
 
+The `*HttpImpl` classes are the one layer a `Fake*` cannot reach, since the Fake replaces them. They
+are tested through Ktor's `MockEngine` (`ktor-client-mock`), which every `*HttpImpl` can take
+because its constructor already accepts an `HttpClientEngine` — see `ZzzHttpImplTest`.
+
 Because UseCases are concrete classes rather than interfaces, a ViewModel test builds the *real*
 UseCase on top of Fake repositories, and asserts against the repository's own state instead of
 verifying calls. Only two collaborators are faked at the UseCase level, because their production

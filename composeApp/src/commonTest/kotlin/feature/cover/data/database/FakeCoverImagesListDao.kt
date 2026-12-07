@@ -11,9 +11,15 @@ import kotlinx.coroutines.flow.flow
 class FakeCoverImagesListDao : CoverImagesListDao {
     private val coverImagesList = mutableListOf(stubCoverImageListItemEntity)
 
+    // REPLACE on the primary key, like the real DAO: rows that are not in the new list stay.
     override suspend fun setCoverImagesList(coverImagesList: List<CoverImageListItemEntity>) {
-        this.coverImagesList.clear()
+        val newIds = coverImagesList.map { it.id }
+        this.coverImagesList.removeAll { it.id in newIds }
         this.coverImagesList.addAll(coverImagesList)
+    }
+
+    override suspend fun deleteCoverImagesExcept(ids: List<Int>) {
+        coverImagesList.removeAll { it.id !in ids }
     }
 
     override fun getCoverImagesList(): Flow<List<CoverImageListItemEntity>> = flow {

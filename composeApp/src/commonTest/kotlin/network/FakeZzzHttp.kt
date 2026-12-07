@@ -35,16 +35,20 @@ class FakeZzzHttp : ZzzHttp {
         stubBannerResponse
     }
 
+    var coverImageResponse = stubCoverImageResponse
+
     override suspend fun requestCoverImage(): CoverImageListResponse = if (isError) {
         throw Exception()
     } else {
-        stubCoverImageResponse
+        coverImageResponse
     }
+
+    var agentsListResponse = stubAgentsListResponse
 
     override suspend fun requestAgentsList(): AgentsListResponse = if (isError) {
         throw Exception()
     } else {
-        stubAgentsListResponse
+        agentsListResponse
     }
 
     var redeemCodesResponse = stubRedeemCodesResponse
