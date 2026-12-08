@@ -53,7 +53,6 @@ import network.assetUrl
 import ui.components.ImageNotFound
 import ui.components.buttons.ZzzIconButton
 import ui.theme.AppTheme
-import ui.utils.AdaptiveLayoutType
 import ui.utils.ContentType
 import ui.utils.verticalSafePadding
 import zzzarchive.composeapp.generated.resources.Res
@@ -89,7 +88,7 @@ fun AgentGalleryScreen(
                     containerColor = Color.Transparent
                 ),
                 navigationIcon = {
-                    if (AppTheme.adaptiveLayoutType == AdaptiveLayoutType.Compact) {
+                    if (!AppTheme.usesNavigationRail) {
                         ZzzIconButton(
                             modifier = Modifier.padding(start = AppTheme.spacing.s400),
                             iconRes = Res.drawable.ic_arrow_back,

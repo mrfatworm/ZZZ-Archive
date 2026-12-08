@@ -223,6 +223,24 @@ a `ZzzArchiveNavigationRail` at Medium+ and a bottom bar at Compact — while `C
 
 Every screen is expected to handle all three widths.
 
+Width is not the whole story on iPhone Duo. In both postures the system stacks the camera, clock
+and signal down the trailing side and sets that band aside as an 84pt horizontal safe area inset
+(`UITraitCollection.verticalBarEdge`, iOS 27.1). Apple's intent is that the app's own vertical bar
+shares that side, so the rail moves into the band, below the indicators, and the rest of the width
+is content, at Compact width too. `SystemVerticalBarReporter` in `iosApp/iosApp/ContentView.swift`
+reads the band and hands it to `AppTheme.systemVerticalBar`; it is read in Swift because the UIKit
+that Kotlin binds predates those APIs, and it is null on every other device and platform. Two
+things follow:
+
+- Ask `AppTheme.usesNavigationRail`, not `adaptiveLayoutType == Compact`, whether a screen draws
+  its own back button: the rail carries it, and the cover screen is Compact with a rail.
+- `MainContainer` consumes the band's inset for everything beside the rail, so a `Scaffold` or top
+  bar does not leave the same 84pt empty a second time. A dialog or sheet is its own window and
+  sits outside that.
+
+Nothing here asks which device it is. There is no API for that, and a new device with a vertical
+bar gets the same layout.
+
 ### Navigation
 
 Type-safe Navigation Compose. Destinations are `@Serializable` members of the `Screen` sealed
@@ -270,6 +288,10 @@ its `init` block so the ViewModel can be built in a subclass property initialize
 rejects still passes it. So the local gate for a change to `commonMain` or `commonTest` adds
 `:composeApp:compileTestKotlinIosSimulatorArm64`. Nothing gates a push to `main` on GitHub; CI runs
 after it, `testAndroidHostTest` + `desktopTest` on Linux and `iosSimulatorArm64Test` on macOS.
+The macOS jobs, and the TestFlight deploy, run on the `xcode-27` runner with the Xcode named by
+`XCODE_VERSION` in each workflow, not `macos-latest`: an app linked against an older iOS SDK runs
+letterboxed in compatibility mode on an unfolded iPhone Duo, and the iOS shell uses API from the
+iOS 27.2 SDK.
 `desktopTest` adds what only a desktop JVM can run: `RoomDaoTest`, the DAOs on a real in-memory
 SQLite database (Room needs a `Context` in an Android host test), and `MoveDatabaseFilesTest`. A
 Fake DAO must behave the way `RoomDaoTest` shows the real one does — `REPLACE` on the primary key,

@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import ui.utils.AdaptiveLayoutType
 import ui.utils.ContentType
+import ui.utils.NavigationRailSide
 import ui.utils.SnackbarController
 import ui.utils.rememberSafeUriHandler
 import ui.utils.rememberSnackbarController
@@ -81,6 +82,7 @@ val LocalSnackbarController = staticCompositionLocalOf<SnackbarController> {
     error("No SnackbarController provided")
 }
 private val LocalWindowTopInset = staticCompositionLocalOf { 0.dp }
+private val LocalSystemVerticalBar = staticCompositionLocalOf<SystemVerticalBar?> { null }
 
 @Stable
 object AppTheme {
@@ -135,6 +137,25 @@ object AppTheme {
     val windowTopInset: Dp
         @Composable @ReadOnlyComposable
         get() = LocalWindowTopInset.current
+
+    /** The band the system keeps for its own vertical status bar, or null where there is none. */
+    val systemVerticalBar: SystemVerticalBar?
+        @Composable @ReadOnlyComposable
+        get() = LocalSystemVerticalBar.current
+
+    /**
+     * Whether navigation is the rail rather than the bottom bar: at Medium width and up, and at
+     * any width when the system has a vertical bar for the rail to share. The rail carries the
+     * back button, so a screen asks this, not the width, before drawing one of its own.
+     */
+    val usesNavigationRail: Boolean
+        @Composable @ReadOnlyComposable
+        get() = adaptiveLayoutType != AdaptiveLayoutType.Compact || systemVerticalBar != null
+
+    /** The side the rail is on: the system's vertical bar when there is one, otherwise the start. */
+    val navigationRailSide: NavigationRailSide
+        @Composable @ReadOnlyComposable
+        get() = systemVerticalBar?.side ?: NavigationRailSide.Start
 }
 
 /**
@@ -180,7 +201,8 @@ fun ZzzArchiveTheme(
         LocalThemeController provides themeController,
         LocalSnackbarController provides snackbarController,
         LocalUriHandler provides safeUriHandler,
-        LocalWindowTopInset provides windowTopInset
+        LocalWindowTopInset provides windowTopInset,
+        LocalSystemVerticalBar provides systemVerticalBarState.value
     ) {
         Box(
             modifier =

@@ -8,9 +8,15 @@ package root
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ModalNavigationDrawer
@@ -44,7 +50,7 @@ import ui.navigation.NavActions
 import ui.navigation.PendingNavigation
 import ui.navigation.graph.MainNavGraph
 import ui.theme.AppTheme
-import ui.utils.AdaptiveLayoutType
+import ui.utils.NavigationRailSide
 
 /**
  * @param initialFlow A tab to open once this container is first shown, for a UI rebuilt on a
@@ -144,12 +150,10 @@ fun MainFuncContent(
     Column(
         modifier = Modifier.fillMaxSize()
     ) {
-        Row(modifier = Modifier.weight(1f)) {
-            AnimatedVisibility(
-                visible =
-                    AppTheme.adaptiveLayoutType == AdaptiveLayoutType.Medium ||
-                        AppTheme.adaptiveLayoutType == AdaptiveLayoutType.Expanded
-            ) {
+        val usesNavigationRail = AppTheme.usesNavigationRail
+        val isRailAtEnd = AppTheme.navigationRailSide == NavigationRailSide.End
+        val navigationRail: @Composable RowScope.() -> Unit = {
+            AnimatedVisibility(visible = usesNavigationRail) {
                 ZzzArchiveNavigationRail(
                     modifier = Modifier
                         .fillMaxHeight(),
@@ -161,8 +165,23 @@ fun MainFuncContent(
                     onThemeChanged = onThemeChanged
                 )
             }
+        }
+        // A rail inside the system's vertical bar has taken that side's inset for the whole
+        // window, so nothing beside it insets from it again: a top bar would otherwise leave the
+        // band's width empty a second time.
+        val railSideInsets = if (AppTheme.systemVerticalBar == null) {
+            WindowInsets(0)
+        } else {
+            WindowInsets.safeDrawing.only(if (isRailAtEnd) WindowInsetsSides.End else WindowInsetsSides.Start)
+        }
+        Row(modifier = Modifier.weight(1f)) {
+            if (!isRailAtEnd) navigationRail()
             Column(
-                modifier = Modifier.fillMaxSize().padding(top = AppTheme.windowTopInset),
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .padding(top = AppTheme.windowTopInset)
+                    .consumeWindowInsets(railSideInsets),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 MainNavGraph(
@@ -172,6 +191,7 @@ fun MainFuncContent(
                     rootNavActions = rootNavActions
                 )
             }
+            if (isRailAtEnd) navigationRail()
         }
         val isBottomNavItem =
             NAV_BOTTOM_MAIN_FLOW.find { mainFlow ->
@@ -180,8 +200,7 @@ fun MainFuncContent(
                 } == true
             }
         AnimatedVisibility(
-            visible =
-                AppTheme.adaptiveLayoutType == AdaptiveLayoutType.Compact && isBottomNavItem != null
+            visible = !usesNavigationRail && isBottomNavItem != null
         ) {
             ZzzArchiveBottomNavigationBar(
                 selectedMainFlow = selectedDestination,

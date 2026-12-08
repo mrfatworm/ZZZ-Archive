@@ -49,7 +49,8 @@ fun TopBarScaffold(
             }
         },
         navigationIcon = {
-            if (hasBack) {
+            // The rail has the back button wherever there is one.
+            if (hasBack && !AppTheme.usesNavigationRail) {
                 ZzzIconButton(
                     modifier = Modifier.padding(start = AppTheme.spacing.s400),
                     iconRes = Res.drawable.ic_arrow_back,

@@ -19,3 +19,10 @@ enum class ContentType {
     Single,
     Dual
 }
+
+/** Which side of the window the navigation rail sits on, following layout direction. */
+@Stable
+enum class NavigationRailSide {
+    Start,
+    End
+}

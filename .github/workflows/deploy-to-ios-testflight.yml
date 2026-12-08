@@ -3,11 +3,26 @@ name: Deploy to TestFlight
 on:
   workflow_dispatch:
 
+env:
+  # iosApp 的 SystemVerticalBarReporter 用到 iOS 27.2 SDK 才有的 bar(onEdge:) 版面區，
+  # 而 xcode-27 image 的預設 Xcode 是 27.1，所以要指名。升 Xcode 小版本時改這裡與 job_test_debug.yml。
+  XCODE_VERSION: '27.2'
+
 jobs:
   deploy-ios:
-    runs-on: macos-latest
+    # 一定要用 Xcode 27 以上出貨：App 連結的 iOS SDK 版本決定系統把它當新 App 還是舊 App，
+    # 用 iOS 26 SDK 編的版本在 iPhone Duo 展開時跑相容模式，四周加黑邊、只拿到手機寬的視窗。
+    # macos-latest 還停在 macOS 26 + Xcode 26，xcode-27 才是 macOS 27 + Xcode 27 的 image。
+    runs-on: xcode-27
     steps:
       - uses: actions/checkout@v7
+
+      # 出貨用哪版 SDK 連結直接決定新尺寸裝置是否跑相容模式，留在 log 裡事後可查。
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
+          xcodebuild -version
+          echo "iOS SDK $(xcrun --sdk iphoneos --show-sdk-version)"
 
       - name: Set up JDK 21
         uses: actions/setup-java@v6
