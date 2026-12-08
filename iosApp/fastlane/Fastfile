@@ -3,7 +3,9 @@ default_platform(:ios)
 platform :ios do
   desc "Push a new beta build to TestFlight"
   lane :beta do
-    setup_ci
+    # No setup_ci here: it creates fastlane_tmp_keychain and makes it the user's default keychain.
+    # The deploy runs on a self-hosted Mac that is also a development machine, where that change
+    # would outlive the job. The workflow builds and removes its own signing keychain instead.
 
     # -------------------------------------------------------------------------
     # Signing Strategy

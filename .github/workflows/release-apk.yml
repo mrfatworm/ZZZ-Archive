@@ -13,7 +13,9 @@ permissions:
 
 jobs:
   build-and-release:
+    # 留在 GitHub 的 runner，理由同 deploy-to-google-play.yml。
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
 

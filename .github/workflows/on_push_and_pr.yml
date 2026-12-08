@@ -22,6 +22,12 @@ on:
       - '**.md'
       - "**/*.md"
 
+# 同一分支連續 push 時取消還在跑的舊 run：只有最後一個 commit 的結果有用，
+# 舊的那幾輪只是在佔 macOS runner。被取消的 commit 不會有自己的 CI 結果。
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   lint:
     uses: ./.github/workflows/job_lint.yml

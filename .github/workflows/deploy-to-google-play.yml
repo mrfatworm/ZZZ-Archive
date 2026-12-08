@@ -3,9 +3,16 @@ name: Deploy to Google Play Closed Testing
 on:
   workflow_dispatch:
 
+# 兩個 dispatch 同時跑會上傳同一個 versionCode，第二個必定被 Play 拒絕，整支序列化。
+concurrency:
+  group: deploy-android
+
 jobs:
   deploy-to-google-play:
+    # 留在 GitHub 的 runner，不跟 TestFlight 一起搬到 self-hosted Mac：public repo 的 Linux runner
+    # 不計分鐘，而且 r0adkll/sign-android-release 是 Docker action，只能在 Linux 上跑。
     runs-on: ubuntu-latest
+    timeout-minutes: 45
 
     steps:
       # Checkout the repository

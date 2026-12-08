@@ -1,93 +1,251 @@
 name: Deploy to TestFlight
 
+# 跑在 self-hosted Mac（維護者的開發機）。這個 repo 是 public，能這樣做只因為觸發條件是
+# workflow_dispatch：只有對 repo 有寫入權限的人才按得到。
+# ⚠️ 不要替這支 workflow 加上 pull_request / pull_request_target 觸發，也不要把
+# on_push_and_pr.yml 搬到 self-hosted：fork PR 跑的是 PR 裡的 workflow 檔，
+# 等於讓任何人在這台機器上執行程式。
 on:
   workflow_dispatch:
 
+# 兩個 dispatch 同時跑會搶同一個簽章 keychain 與同一份 build 目錄，整支序列化。
+concurrency:
+  group: deploy-ios
+
 env:
-  # iosApp 的 SystemVerticalBarReporter 用到 iOS 27.2 SDK 才有的 bar(onEdge:) 版面區，
-  # 而 xcode-27 image 的預設 Xcode 是 27.1，所以要指名。升 Xcode 小版本時改這裡與 job_test_debug.yml。
-  XCODE_VERSION: '27.2'
+  # iosApp 的 SystemVerticalBarReporter 用到 iOS 27.2 SDK 才有的 bar(onEdge:) 版面區。
+  # 這裡是下限而不是指名：runner 是開發機，Xcode 會跟著日常更新走，不像 GitHub image 並存多版。
+  # job_test_debug.yml 的 XCODE_VERSION 仍是指名，升 Xcode 時兩邊一起看。
+  MIN_XCODE_VERSION: '27.2'
+  # runner 是 launchd 起的服務，繼承不到登入 shell 的語系；fastlane 在非 UTF-8 語系下會出錯。
+  LANG: en_US.UTF-8
+  LC_ALL: en_US.UTF-8
 
 jobs:
   deploy-ios:
     # 一定要用 Xcode 27 以上出貨：App 連結的 iOS SDK 版本決定系統把它當新 App 還是舊 App，
     # 用 iOS 26 SDK 編的版本在 iPhone Duo 展開時跑相容模式，四周加黑邊、只拿到手機寬的視窗。
-    # macos-latest 還停在 macOS 26 + Xcode 26，xcode-27 才是 macOS 27 + Xcode 27 的 image。
-    runs-on: xcode-27
+    runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
 
       # 出貨用哪版 SDK 連結直接決定新尺寸裝置是否跑相容模式，留在 log 裡事後可查。
-      - name: Select Xcode
+      # 不用 xcode-select 切版本：那需要 sudo，而且會改掉整台開發機的預設 Xcode。
+      - name: Check Xcode version
         run: |
-          sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
+          set -euo pipefail
           xcodebuild -version
           echo "iOS SDK $(xcrun --sdk iphoneos --show-sdk-version)"
+          actual=$(xcodebuild -version | sed -n 's/^Xcode //p')
+          lowest=$(printf '%s\n%s\n' "$MIN_XCODE_VERSION" "$actual" | sort -V | head -n 1)
+          if [ "$lowest" != "$MIN_XCODE_VERSION" ]; then
+            echo "::error::需要 Xcode $MIN_XCODE_VERSION 以上，runner 上是 $actual"
+            exit 1
+          fi
 
+      # archive 要跑十幾分鐘，secrets 缺漏要在 build 前 fail-fast，不要等簽章或上傳才爆。
+      - name: Validate secrets
+        env:
+          CERT_P12: ${{ secrets.IOS_P12_BASE64 }}
+          CERT_PASSWORD: ${{ secrets.IOS_P12_PASSWORD }}
+          PROFILE: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+          AES_KEY: ${{ secrets.AES_KEY }}
+          ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ISSUER_ID }}
+          ASC_KEY_CONTENT: ${{ secrets.APP_STORE_CONNECT_API_KEY_CONTENT }}
+        run: |
+          set -euo pipefail
+          missing=0
+          for name in CERT_P12 CERT_PASSWORD PROFILE AES_KEY ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_CONTENT; do
+            if [ -z "${!name}" ]; then
+              echo "::error::$name 對應的 secret 未設定"
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      # 不開 cache: gradle：self-hosted 的 ~/.gradle 與 ~/.konan 本來就跨 run 保留，
+      # 上傳下載 remote cache 只是多花時間。JDK 只會下載一次，之後從 runner tool cache 取用。
       - name: Set up JDK 21
         uses: actions/setup-java@v6
         with:
           distribution: 'zulu'
           java-version: '21'
-          cache: gradle
 
-      - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: '3.0'
-          bundler-cache: true
-          working-directory: iosApp
-
-      # --------------------------------------------------------------------------
-      # Setup iOS Certificates & Provisioning Profile (Manual Approach)
-      # --------------------------------------------------------------------------
-      - name: Install Apple Certificate and Provisioning Profile
+      # 不用 ruby/setup-ruby：它的預編 Ruby 寫死裝在 GitHub image 的路徑，self-hosted 上要另外
+      # 配合。改用 runner 上 Homebrew 的 Ruby（`brew install ruby`）；macOS 內建的 2.6 太舊。
+      # gem 裝在 runner 的 tool cache：checkout 每次會清空工作目錄，放在裡面等於每次重裝。
+      # BUNDLE_FROZEN：只裝 Gemfile.lock 記的版本。Gemfile 改了而 lockfile 沒跟上時直接失敗，
+      # 不在 runner 上悄悄重新解析成另一組版本。
+      - name: Install fastlane
+        working-directory: iosApp
         env:
-          BUILD_CERTIFICATE_BASE64: ${{ secrets.IOS_P12_BASE64 }}
-          P12_PASSWORD: ${{ secrets.IOS_P12_PASSWORD }}
-          BUILD_PROVISION_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
-          KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
+          BUNDLE_FROZEN: "true"
         run: |
-          # create variables
-          CERTIFICATE_PATH=$RUNNER_TEMP/build_certificate.p12
-          PP_PATH=$RUNNER_TEMP/build_pp.mobileprovision
-          KEYCHAIN_PATH=$RUNNER_TEMP/app-signing.keychain-db
+          set -euo pipefail
+          for dir in /opt/homebrew/opt/ruby/bin /usr/local/opt/ruby/bin; do
+            if [ -x "$dir/ruby" ]; then
+              export PATH="$dir:$PATH"
+              echo "$dir" >> "$GITHUB_PATH"
+              break
+            fi
+          done
+          ruby -e 'abort("::error::需要 Ruby 3.0 以上，runner 上是 #{RUBY_VERSION}；請先 brew install ruby") if Gem::Version.new(RUBY_VERSION) < Gem::Version.new("3.0")'
+          export BUNDLE_PATH="$RUNNER_TOOL_CACHE/zzz-archive-bundle"
+          echo "BUNDLE_PATH=$BUNDLE_PATH" >> "$GITHUB_ENV"
+          bundle install --jobs 4
 
-          # import certificate and provisioning profile from secrets
-          echo -n "$BUILD_CERTIFICATE_BASE64" | base64 --decode -o $CERTIFICATE_PATH
-          echo -n "$BUILD_PROVISION_PROFILE_BASE64" | base64 --decode -o $PP_PATH
+      # --------------------------------------------------------------------------
+      # 簽章：workflow 自建的暫存 keychain（憑證來自 secrets 的 .p12），跑完刪除。
+      # ⚠️ 不能改用 runner 機上的 login keychain：runner 由 launchd 常駐，它的 security session
+      # 拿不到 GUI 登入時的解鎖狀態，login keychain 在該 session 是鎖住的，
+      # codesign 會以 errSecInternalComponent 失敗。
+      # --------------------------------------------------------------------------
+      - name: Create signing keychain
+        env:
+          CERT_P12: ${{ secrets.IOS_P12_BASE64 }}
+          CERT_PASSWORD: ${{ secrets.IOS_P12_PASSWORD }}
+          PROFILE: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+        run: |
+          set -euo pipefail
+          KEYCHAIN="$RUNNER_TEMP/zzz-archive-signing.keychain-db"
 
-          # create temporary keychain
-          security create-keychain -p "$KEYCHAIN_PASSWORD" $KEYCHAIN_PATH
-          security set-keychain-settings -lut 21600 $KEYCHAIN_PATH
-          security unlock-keychain -p "$KEYCHAIN_PASSWORD" $KEYCHAIN_PATH
+          LOGIN_KEYCHAIN="$HOME/Library/Keychains/login.keychain-db"
 
-          # import certificate to keychain
-          security import $CERTIFICATE_PATH -P "$P12_PASSWORD" -A -t cert -f pkcs12 -k $KEYCHAIN_PATH
-          security list-keychain -d user -s $KEYCHAIN_PATH
+          # 先 reconcile 再動任何東西：搜尋清單是使用者共用狀態，runner 被殺（重開機、
+          # service 重啟）時沒有 step 會跑收尾。上一輪殘留的這一把、以及檔案已不存在的項目
+          # 都濾掉，否則這一輪會把它們當成「原始清單」存起來再還原回去。
+          security delete-keychain "$KEYCHAIN" 2>/dev/null || true
+          ORIGINAL=""
+          while IFS= read -r entry; do
+            if [ -n "$entry" ] && [ "$entry" != "$KEYCHAIN" ] && [ -e "$entry" ]; then
+              ORIGINAL="${ORIGINAL}${entry}"$'\n'
+            fi
+          done < <(security list-keychains -d user | tr -d '"' | sed 's/^[[:space:]]*//')
 
-          # apply provisioning profile
-          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
-          cp $PP_PATH ~/Library/MobileDevice/Provisioning\ Profiles/
+          if [ -z "$ORIGINAL" ]; then
+            # 濾完是空的＝上一輪被殺在半路，清單裡只剩已刪掉的暫存 keychain。
+            # 照原樣還原會讓使用者的 login keychain 永遠不在搜尋清單裡。
+            ORIGINAL="$LOGIN_KEYCHAIN"$'\n'
+          elif ! printf '%s' "$ORIGINAL" | grep -qxF "$LOGIN_KEYCHAIN"; then
+            # 清單裡有別的 keychain 卻沒有 login keychain＝同一台機器上另一個部署（例如別的
+            # repo 的 runner）正把清單換成它自己的。這時再換一次會讓對方簽章失敗，
+            # 兩邊各自還原快照還會互相蓋掉，所以不動手，直接停。
+            echo "::error::keychain 搜尋清單正被另一個部署占用，等它跑完再重跑：$(printf '%s' "$ORIGINAL" | tr '\n' ' ')"
+            exit 1
+          fi
+
+          # 還原資訊在任何 mutate 之前就落地（GITHUB_ENV 只對後續 step 生效）
+          {
+            echo "KEYCHAIN_LIST_SAVED=1"
+            echo "ORIGINAL_KEYCHAINS<<KEYCHAIN_EOF"
+            printf '%s' "$ORIGINAL"
+            echo "KEYCHAIN_EOF"
+          } >> "$GITHUB_ENV"
+
+          # keychain 密碼只在這個 run 內有用（keychain 跑完就刪），隨機值即可
+          KEYCHAIN_PASSWORD=$(uuidgen)
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          # 不設任何上鎖條件：archive 加上等 TestFlight 處理可以超過半小時，
+          # 中途鎖起來只會讓 codesign 拿不到私鑰。
+          security set-keychain-settings "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+
+          printf '%s' "$CERT_P12" | base64 --decode > "$RUNNER_TEMP/certs.p12"
+          chmod 600 "$RUNNER_TEMP/certs.p12"
+          security import "$RUNNER_TEMP/certs.p12" -k "$KEYCHAIN" -P "$CERT_PASSWORD" \
+            -T /usr/bin/codesign -T /usr/bin/security -f pkcs12
+          rm -f "$RUNNER_TEMP/certs.p12"
+
+          # 非互動 session 必須明確授權，否則 codesign 取私鑰時照樣 errSecInternalComponent
+          security set-key-partition-list -S apple-tool:,apple:,codesign: \
+            -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" > /dev/null
+
+          # 搜尋清單只留這一把：login keychain 裡若有同一張 distribution 憑證的副本，
+          # codesign 挑到那份會卡在沒人能按的「允許」對話框上。
+          security list-keychains -d user -s "$KEYCHAIN"
+          # find-identity 找不到任何身分也回 0。p12 缺中繼憑證或已過期時要在這裡停，
+          # 不要等 archive 跑完十幾分鐘才在 codesign 爆。
+          IDENTITIES=$(security find-identity -v -p codesigning "$KEYCHAIN")
+          printf '%s\n' "$IDENTITIES"
+          if ! printf '%s\n' "$IDENTITIES" | grep -qE '[1-9][0-9]* valid identities found'; then
+            echo "::error::暫存 keychain 裡沒有可用的簽章身分，檢查 IOS_P12_BASE64 是否過期或缺中繼憑證"
+            exit 1
+          fi
+
+          # 檔名固定，Cleanup 才能只刪這一份，不動開發機上其他的 profile。
+          PROFILE_DIR="$HOME/Library/MobileDevice/Provisioning Profiles"
+          mkdir -p "$PROFILE_DIR"
+          printf '%s' "$PROFILE" | base64 --decode > "$PROFILE_DIR/zzz-archive-ci.mobileprovision"
 
       # --------------------------------------------------------------------------
       # Build & Deploy via Fastlane
       # --------------------------------------------------------------------------
+      # sdk.dir：runner 的 checkout 目錄沒有 local.properties，xcodebuild 內的 gradle 呼叫
+      # 也會 configure 到 androidApp，Android plugin 需要它。
+      # secret 走 env 再引用，不直接插值進 script：值含 shell 特殊字元會被展開。
+      # org.gradle.daemon=false：用完即走，不在開發機上留一顆 8G 的 Gradle daemon。寫進這份
+      # checkout 的 gradle.properties 而不是用 GRADLE_OPTS：gradle 是 xcodebuild 的 build phase
+      # 叫起來的，env 未必穿透。下一輪 checkout 會把這個檔還原。
       - name: Set up local.properties
-        run: echo "AES_KEY=${{ secrets.AES_KEY }}" > local.properties
-
-      - name: Make gradlew executable
-        run: chmod +x ./gradlew
+        env:
+          AES_KEY: ${{ secrets.AES_KEY }}
+        run: |
+          set -euo pipefail
+          SDK_DIR="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
+          if [ ! -d "$SDK_DIR" ]; then
+            echo "::error::找不到 Android SDK（$SDK_DIR）。在 runner 的帳號下裝好，或替 runner 設 ANDROID_HOME"
+            exit 1
+          fi
+          {
+            echo "sdk.dir=$SDK_DIR"
+            echo "AES_KEY=$AES_KEY"
+          } > local.properties
+          printf '\norg.gradle.daemon=false\n' >> gradle.properties
 
       # The build variant comes from the Xcode configuration: "Production Release" sets
       # VARIANT = Live, which the Gradle build phase forwards as -Pzzz.variant=Live.
       - name: Fastlane Beta
-        uses: maierj/fastlane-action@v3.2.0
-        with:
-          lane: 'beta'
-          subdirectory: 'iosApp'
+        working-directory: iosApp
         env:
           APP_STORE_CONNECT_API_KEY_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_KEY_ID }}
           APP_STORE_CONNECT_API_KEY_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ISSUER_ID }}
           APP_STORE_CONNECT_API_KEY_CONTENT: ${{ secrets.APP_STORE_CONNECT_API_KEY_CONTENT }}
           MATCH_PROVISIONING_PROFILE_MAPPING: "zzz archive iOS"
+        run: bundle exec fastlane beta
+
+      # runner 就是開發機，job 結束後這些東西不會隨機器一起消失，一律主動收尾。
+      # keychain 先還原搜尋清單再刪，順序反了會在使用者的清單裡留下不存在的項目。
+      # keychain 路徑寫死、無條件刪：若靠上一步寫入的變數來判斷，import 失敗（例如 p12 密碼錯）
+      # 時就會把含私鑰的 keychain 留在機器上。
+      # local.properties 含 AES_KEY；fastlane 會把簽章設定改進 pbxproj，下一輪 checkout 會還原。
+      # 不跑 gradlew --stop：它會停掉這個帳號下同一版 Gradle 的所有 daemon，包括維護者自己
+      # 正在跑的 build。
+      - name: Cleanup
+        if: always()
+        run: |
+          KEYCHAIN="$RUNNER_TEMP/zzz-archive-signing.keychain-db"
+          if [ -n "${KEYCHAIN_LIST_SAVED:-}" ]; then
+            CURRENT=$(security list-keychains -d user | tr -d '"' | sed 's/^[[:space:]]*//')
+            if [ "$CURRENT" = "$KEYCHAIN" ]; then
+              # 清單還是這一輪設的樣子：還原成開始前存下的那份。
+              RESTORE="${ORIGINAL_KEYCHAINS:-}"
+            else
+              # 清單被別人動過（或這一輪根本還沒換掉它）：只拿掉自己這一把，不蓋掉別人的。
+              RESTORE=$(printf '%s\n' "$CURRENT" | grep -vxF "$KEYCHAIN" || true)
+            fi
+            # 無論如何不留空清單：那會讓 login keychain 從此不被搜尋。
+            if [ -z "$RESTORE" ]; then
+              RESTORE="$HOME/Library/Keychains/login.keychain-db"
+            fi
+            OLDIFS="$IFS"; IFS=$'\n'
+            set -- $RESTORE
+            IFS="$OLDIFS"
+            security list-keychains -d user -s "$@" \
+              || echo "::warning::keychain 搜尋清單還原失敗，請檢查 security list-keychains -d user"
+          fi
+          security delete-keychain "$KEYCHAIN" 2>/dev/null || true
+          rm -f "$RUNNER_TEMP/certs.p12" local.properties \
+                "$HOME/Library/MobileDevice/Provisioning Profiles/zzz-archive-ci.mobileprovision"
+          rm -rf .gradle/configuration-cache

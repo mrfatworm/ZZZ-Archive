@@ -288,14 +288,28 @@ its `init` block so the ViewModel can be built in a subclass property initialize
 rejects still passes it. So the local gate for a change to `commonMain` or `commonTest` adds
 `:composeApp:compileTestKotlinIosSimulatorArm64`. Nothing gates a push to `main` on GitHub; CI runs
 after it, `testAndroidHostTest` + `desktopTest` on Linux and `iosSimulatorArm64Test` on macOS.
-The macOS jobs, and the TestFlight deploy, run on the `xcode-27` runner with the Xcode named by
-`XCODE_VERSION` in each workflow, not `macos-latest`: an app linked against an older iOS SDK runs
-letterboxed in compatibility mode on an unfolded iPhone Duo, and the iOS shell uses API from the
-iOS 27.2 SDK.
+The iOS test job runs on the `xcode-27` runner with the Xcode named by `XCODE_VERSION`, not
+`macos-latest`: an app linked against an older iOS SDK runs letterboxed in compatibility mode on an
+unfolded iPhone Duo, and the iOS shell uses API from the iOS 27.2 SDK.
 `desktopTest` adds what only a desktop JVM can run: `RoomDaoTest`, the DAOs on a real in-memory
 SQLite database (Room needs a `Context` in an Android host test), and `MoveDatabaseFilesTest`. A
 Fake DAO must behave the way `RoomDaoTest` shows the real one does — `REPLACE` on the primary key,
 null for a missing row, a delete that matches nothing is a no-op. `iosTest` adds only a placeholder.
+
+## Deploy workflows
+
+All three are `workflow_dispatch` only, run against a `release/x.x.x` branch.
+
+The TestFlight deploy is the one workflow on a **self-hosted** runner, the maintainer's own Mac, and
+checks `MIN_XCODE_VERSION` instead of selecting an Xcode. That is safe in a public repository only
+because it is `workflow_dispatch`: a fork pull request runs the workflow file from the pull request,
+so anything triggered by `pull_request` must stay on GitHub's runners. The two Android deploys stay
+on `ubuntu-latest`, which is free here and is the only place their Docker-based signing action runs.
+
+The Mac keeps state between runs, and its keychain search list is shared with anything else signing
+on it. So that workflow builds a throwaway signing keychain, refuses to start while another deploy
+holds the search list, and in an `always()` step puts the list back and removes the keychain, the
+provisioning profile and `local.properties`.
 
 ## Conventions
 
