@@ -42,14 +42,15 @@ jobs:
         cache: gradle
 
     # setup-java's gradle cache covers ~/.gradle only; the Kotlin/Native toolchain lives in ~/.konan
-    # and would otherwise be re-downloaded on every iOS run.
+    # and would otherwise be re-downloaded on every iOS run. The key carries the Xcode version
+    # because ~/.konan also holds caches compiled against that Xcode's SDK.
     - name: Cache Kotlin/Native toolchain
       if: runner.os == 'macOS'
       uses: actions/cache@v6
       with:
         path: ~/.konan
-        key: ${{ runner.os }}-konan-${{ hashFiles('gradle/libs.versions.toml') }}
-        restore-keys: ${{ runner.os }}-konan-
+        key: ${{ runner.os }}-xcode${{ env.XCODE_VERSION }}-konan-${{ hashFiles('gradle/libs.versions.toml') }}
+        restore-keys: ${{ runner.os }}-xcode${{ env.XCODE_VERSION }}-konan-
 
     - name: Set up local.properties
       run: echo "AES_KEY=${{ secrets.AES_KEY }}" > local.properties

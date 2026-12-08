@@ -5,9 +5,15 @@
 
 package ui.theme
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import ui.utils.NavigationRailSide
 
@@ -49,8 +55,14 @@ data class SystemVerticalBar(
      */
     @Immutable
     data class BarColumn(val outerMargin: Dp, val innerMargin: Dp) {
-        /** How far the column's centre sits from the centre of the band, positive towards the content. */
-        val inwardShift: Dp get() = (outerMargin - innerMargin) / 2
+        /**
+         * What to pad the band by on its outer side so that the centre of what is left is the
+         * centre of the column. Zero when the column sits towards the outside instead.
+         */
+        val outerPadding: Dp get() = (outerMargin - innerMargin).coerceAtLeast(0.dp)
+
+        /** The same on the side towards the content, for a column that sits towards the outside. */
+        val innerPadding: Dp get() = (innerMargin - outerMargin).coerceAtLeast(0.dp)
     }
 
     companion object {
@@ -91,3 +103,16 @@ data class SystemVerticalBar(
 
 /** One scene, so one value for the app. Written by the platform shell; see `updateSystemVerticalBar`. */
 internal val systemVerticalBarState = mutableStateOf<SystemVerticalBar?>(null)
+
+/**
+ * The window inset on the side of the system's vertical bar, or none where there is no bar. The
+ * rail fills that inset, so whatever sits beside the rail consumes it, and whatever is laid over
+ * the whole window pads by it.
+ */
+@Composable
+fun systemVerticalBarInsets(): WindowInsets {
+    val bar = AppTheme.systemVerticalBar ?: return WindowInsets(0)
+    return WindowInsets.safeDrawing.only(
+        if (bar.side == NavigationRailSide.End) WindowInsetsSides.End else WindowInsetsSides.Start
+    )
+}

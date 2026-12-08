@@ -10,9 +10,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
@@ -137,6 +142,9 @@ fun MyAgentShareDialog(
                     .background(AppTheme.colors.surface)
                     // The dialog spans the whole window, so on desktop it has to clear the title bar too.
                     .padding(top = AppTheme.windowTopInset)
+                    // Its own window, so nothing has kept it out of a cutout or the system's
+                    // vertical bar at the side.
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
                     .padding(horizontalSafePadding())
                     .padding(verticalSafePadding()),
             verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.s300)

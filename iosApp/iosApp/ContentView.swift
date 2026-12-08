@@ -79,14 +79,15 @@ final class SystemVerticalBarReporter: UIView {
     }
 
     /// How far down the band the system's indicators reach: the lowest active occlusion in its
-    /// upper half.
+    /// upper half. An occlusion that runs on below that half counts only as far as the half, so
+    /// the rail always keeps the lower half of the band.
     @available(iOS 27.1, *)
     private func indicatorsBottom(onRight: Bool, width: CGFloat) -> CGFloat? {
         guard width > 0 else { return nil }
         let band = CGRect(x: onRight ? bounds.width - width : 0, y: 0, width: width, height: bounds.height / 2)
         return reservedRegions(kind: .occlusion)
             .filter { $0.isActive && $0.frame.intersects(band) }
-            .map { $0.frame.maxY }
+            .map { min($0.frame.maxY, band.maxY) }
             .max()
     }
 

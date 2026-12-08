@@ -58,7 +58,6 @@ import ui.components.buttons.OnImageIconButton
 import ui.components.buttons.ZzzIconButton
 import ui.components.cards.ContentCard
 import ui.theme.AppTheme
-import ui.utils.AdaptiveLayoutType
 import zzzarchive.composeapp.generated.resources.Res
 import zzzarchive.composeapp.generated.resources.back
 import zzzarchive.composeapp.generated.resources.ic_add
@@ -247,7 +246,7 @@ private fun AgentInfo(
         modifier = Modifier.padding(AppTheme.spacing.s400),
         verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.s300)
     ) {
-        if (AppTheme.adaptiveLayoutType == AdaptiveLayoutType.Compact) {
+        if (!AppTheme.usesNavigationRail) {
             ZzzIconButton(
                 modifier = Modifier,
                 iconRes = Res.drawable.ic_arrow_back,

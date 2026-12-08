@@ -152,8 +152,9 @@ private fun Modifier.insideSystemVerticalBar(bar: SystemVerticalBar): Modifier {
     val safePadding = verticalSafePadding()
     // Measured from the top of the window, as the status bar inset is, so the larger one wins.
     val belowIndicators = bar.topClearance?.let { it + AppTheme.spacing.s300 } ?: 0.dp
-    // Padding the outer side by twice the shift moves the centre of what is left by the shift.
-    val outerPadding = ((bar.column?.inwardShift ?: 0.dp) * 2).coerceAtLeast(0.dp)
+    val outerPadding = bar.column?.outerPadding ?: 0.dp
+    val innerPadding = bar.column?.innerPadding ?: 0.dp
+    val isAtStart = bar.side == NavigationRailSide.Start
     return this
         .width(maxOf(bar.width, RAIL_MIN_WIDTH))
         .padding(
@@ -161,8 +162,8 @@ private fun Modifier.insideSystemVerticalBar(bar: SystemVerticalBar): Modifier {
             bottom = safePadding.calculateBottomPadding()
         )
         .padding(
-            start = if (bar.side == NavigationRailSide.Start) outerPadding else 0.dp,
-            end = if (bar.side == NavigationRailSide.End) outerPadding else 0.dp
+            start = if (isAtStart) outerPadding else innerPadding,
+            end = if (isAtStart) innerPadding else outerPadding
         )
 }
 

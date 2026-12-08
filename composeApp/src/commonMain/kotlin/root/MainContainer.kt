@@ -9,14 +9,10 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ModalNavigationDrawer
@@ -24,6 +20,7 @@ import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -50,6 +47,7 @@ import ui.navigation.NavActions
 import ui.navigation.PendingNavigation
 import ui.navigation.graph.MainNavGraph
 import ui.theme.AppTheme
+import ui.theme.systemVerticalBarInsets
 import ui.utils.NavigationRailSide
 
 /**
@@ -152,28 +150,31 @@ fun MainFuncContent(
     ) {
         val usesNavigationRail = AppTheme.usesNavigationRail
         val isRailAtEnd = AppTheme.navigationRailSide == NavigationRailSide.End
+        // The system's vertical bar is reported after the first layout, which can be after the
+        // first composition. That is the report catching up, not the window changing width, so
+        // the rail and the bottom bar swap without their animations: each is keyed on the bar
+        // and starts over in its new state.
+        val hasSystemVerticalBar = AppTheme.systemVerticalBar != null
         val navigationRail: @Composable RowScope.() -> Unit = {
-            AnimatedVisibility(visible = usesNavigationRail) {
-                ZzzArchiveNavigationRail(
-                    modifier = Modifier
-                        .fillMaxHeight(),
-                    selectedMainFlow = selectedDestination,
-                    navActions = mainNavActions,
-                    canNavigateBack = canNavigateBack,
-                    onDrawerClicked = onDrawerClicked,
-                    onBackClick = onBackClick,
-                    onThemeChanged = onThemeChanged
-                )
+            key(hasSystemVerticalBar) {
+                AnimatedVisibility(visible = usesNavigationRail) {
+                    ZzzArchiveNavigationRail(
+                        modifier = Modifier
+                            .fillMaxHeight(),
+                        selectedMainFlow = selectedDestination,
+                        navActions = mainNavActions,
+                        canNavigateBack = canNavigateBack,
+                        onDrawerClicked = onDrawerClicked,
+                        onBackClick = onBackClick,
+                        onThemeChanged = onThemeChanged
+                    )
+                }
             }
         }
         // A rail inside the system's vertical bar has taken that side's inset for the whole
         // window, so nothing beside it insets from it again: a top bar would otherwise leave the
         // band's width empty a second time.
-        val railSideInsets = if (AppTheme.systemVerticalBar == null) {
-            WindowInsets(0)
-        } else {
-            WindowInsets.safeDrawing.only(if (isRailAtEnd) WindowInsetsSides.End else WindowInsetsSides.Start)
-        }
+        val railSideInsets = systemVerticalBarInsets()
         Row(modifier = Modifier.weight(1f)) {
             if (!isRailAtEnd) navigationRail()
             Column(
@@ -199,13 +200,15 @@ fun MainFuncContent(
                     it.hasRoute(route = mainFlow.route.startScreen::class)
                 } == true
             }
-        AnimatedVisibility(
-            visible = !usesNavigationRail && isBottomNavItem != null
-        ) {
-            ZzzArchiveBottomNavigationBar(
-                selectedMainFlow = selectedDestination,
-                navigationActions = mainNavActions
-            )
+        key(hasSystemVerticalBar) {
+            AnimatedVisibility(
+                visible = !usesNavigationRail && isBottomNavItem != null
+            ) {
+                ZzzArchiveBottomNavigationBar(
+                    selectedMainFlow = selectedDestination,
+                    navigationActions = mainNavActions
+                )
+            }
         }
     }
 }

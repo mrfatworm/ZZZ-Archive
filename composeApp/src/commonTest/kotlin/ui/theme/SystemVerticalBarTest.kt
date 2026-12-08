@@ -65,8 +65,26 @@ class SystemVerticalBarTest {
     }
 
     @Test
-    fun `The column centre shifts towards the smaller margin`() {
-        assertEquals(6.dp, SystemVerticalBar.BarColumn(outerMargin = 24.dp, innerMargin = 12.dp).inwardShift)
-        assertEquals(0.dp, SystemVerticalBar.BarColumn(outerMargin = 18.dp, innerMargin = 18.dp).inwardShift)
+    fun `A column towards the content pads the outer side by the difference`() {
+        val column = SystemVerticalBar.BarColumn(outerMargin = 24.dp, innerMargin = 12.dp)
+
+        assertEquals(12.dp, column.outerPadding)
+        assertEquals(0.dp, column.innerPadding)
+    }
+
+    @Test
+    fun `A column towards the outside pads the inner side instead`() {
+        val column = SystemVerticalBar.BarColumn(outerMargin = 12.dp, innerMargin = 24.dp)
+
+        assertEquals(0.dp, column.outerPadding)
+        assertEquals(12.dp, column.innerPadding)
+    }
+
+    @Test
+    fun `A centred column pads neither side`() {
+        val column = SystemVerticalBar.BarColumn(outerMargin = 18.dp, innerMargin = 18.dp)
+
+        assertEquals(0.dp, column.outerPadding)
+        assertEquals(0.dp, column.innerPadding)
     }
 }

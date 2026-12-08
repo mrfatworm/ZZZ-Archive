@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -216,6 +217,8 @@ fun ZzzArchiveTheme(
                 hostState = snackbarController.snackbarHostState,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
+                    // Over the whole window, so it keeps off the rail in the system's vertical bar.
+                    .windowInsetsPadding(systemVerticalBarInsets())
                     .navigationBarsPadding()
                     .imePadding()
             )
