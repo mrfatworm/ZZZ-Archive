@@ -1,16 +1,18 @@
 ### New Features
-- Add shareable build card to My Agent detail
-- Add outfit picker to My Agent detail
-- Show descriptions for mindscapes, potential awakening, skills, W-Engine and drive disc sets in My Agent detail
-- Add Wind and Lumiflux attributes and five new factions
+- Add a Codes tab that lists redeem codes, with notifications for new ones
+- Switch language without restarting the app
+- Add the Armorer specialty introduced in version 3.2
+- Fit the layout to iPhone Duo
+- Blend the desktop title bar into the app theme
 
 ### Fixes
-- Drive disc details could show the previous disc's values
+- Linked HoYoLab accounts could be lost
+- The agent list kept its filters selected but showed every agent after a refresh
+- The picked language could reset when the Android system settings changed
+- iOS did not follow the system language after it was changed
 
 ### Improvements
-- Store HoYoLab credentials in the platform's secure key store
-- Show mindscape, potential awakening and attribute as cards below the agent image
-- Support animated WebP images
-- Load images much faster through a CDN
-- Load forum lists from the new ZZZ Archive API
+- Show a message with a retry when HoYoLab data fails to load
+- Scroll agent galleries more smoothly
+- Leave HoYoLab account data out of Android backups
 - Internal refactoring and dependency updates
