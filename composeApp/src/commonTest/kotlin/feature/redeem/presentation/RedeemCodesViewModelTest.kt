@@ -11,6 +11,7 @@ import MainDispatcherTest
 import feature.feedback.data.FakeGoogleDocRepository
 import feature.redeem.data.database.FakeRedeemCodesDao
 import feature.redeem.data.push.FakePushTopicClient
+import feature.redeem.data.push.PUSH_TOPIC_TIMEOUT
 import feature.redeem.data.repository.RedeemCodeRepositoryImpl
 import feature.redeem.domain.RedeemCodeUseCase
 import feature.redeem.domain.RedeemNotificationUseCase
@@ -29,6 +30,7 @@ import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceUntilIdle
 import network.FakeZzzHttp
 
@@ -186,6 +188,37 @@ class RedeemCodesViewModelTest : MainDispatcherTest() {
         pushClient.isError = true
         viewModel.onAction(RedeemCodesAction.ChangeNotification(true))
         advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.isNotificationEnabled)
+        assertEquals(RedeemMessage.NotificationFailed, viewModel.uiState.value.message)
+    }
+
+    @Test
+    fun `The bell waits for the subscribe and ignores taps meanwhile`() = runViewModelTest {
+        viewModel.uiState.first()
+        advanceUntilIdle()
+        pushClient.holdResults = true
+        viewModel.onAction(RedeemCodesAction.ChangeNotification(true))
+        viewModel.onAction(RedeemCodesAction.ChangeNotification(true))
+        assertTrue(viewModel.uiState.value.isNotificationChanging)
+        assertFalse(viewModel.uiState.value.isNotificationEnabled)
+        assertNull(viewModel.uiState.value.message)
+
+        pushClient.releaseResults()
+        assertFalse(viewModel.uiState.value.isNotificationChanging)
+        assertTrue(viewModel.uiState.value.isNotificationEnabled)
+        assertEquals(listOf("subscribe:redeem_codes_en_dev"), pushClient.calls)
+    }
+
+    @Test
+    fun `A subscribe that never answers reports the failure`() = runViewModelTest {
+        // Stays subscribed like the screen does: the timeout is as long as uiState outlives its last subscriber.
+        backgroundScope.launch(testDispatcher) { viewModel.uiState.collect {} }
+        advanceUntilIdle()
+        pushClient.holdResults = true
+        viewModel.onAction(RedeemCodesAction.ChangeNotification(true))
+        testDispatcher.scheduler.advanceTimeBy(PUSH_TOPIC_TIMEOUT)
+        testDispatcher.scheduler.runCurrent()
+        assertFalse(viewModel.uiState.value.isNotificationChanging)
         assertFalse(viewModel.uiState.value.isNotificationEnabled)
         assertEquals(RedeemMessage.NotificationFailed, viewModel.uiState.value.message)
     }

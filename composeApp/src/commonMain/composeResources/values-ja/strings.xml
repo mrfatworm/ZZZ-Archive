@@ -260,7 +260,10 @@
     <string name="redeem_notify_turn_off">新しいコードの通知をオフにする</string>
     <string name="redeem_notify_on_message">新しいコードが追加されたらお知らせします</string>
     <string name="redeem_notify_off_message">新しいコードの通知をオフにしました</string>
-    <string name="redeem_notify_failed">通知設定を変更できませんでした。しばらくしてからお試しください</string>
+    <string name="redeem_notify_failed">通知サービスに接続できず、設定は変更されていません。ネットワークを確認し、コードタブのベルからもう一度お試しください</string>
+    <string name="redeem_notify_prompt">新しい引き換えコードが追加されたら通知しますか？\nコードタブのベルからいつでも変更できます。</string>
+    <string name="redeem_notify_prompt_accept">通知をオン</string>
+    <string name="redeem_notify_prompt_decline">今はしない</string>
     <string name="redeem_notify_permission_denied">先にシステム設定で ZZZ Archive の通知を許可してください</string>
     <string name="redeem_notification_title">新しい引き換えコード</string>
     <string name="reward_polychrome">ポリクローム</string>

@@ -18,6 +18,7 @@ import feature.redeem.model.newCodeProblem
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -60,13 +61,20 @@ class RedeemCodesViewModel(
         notificationJob?.cancel()
         notificationJob =
             viewModelScope.launch {
-                redeemNotificationUseCase.isEnabled().collect { enabled ->
-                    _uiState.update { it.copy(isNotificationEnabled = enabled) }
-                }
+                combine(
+                    redeemNotificationUseCase.isEnabled(),
+                    redeemNotificationUseCase.isChanging
+                ) { isEnabled, isChanging -> isEnabled to isChanging }
+                    .collect { (isEnabled, isChanging) ->
+                        _uiState.update {
+                            it.copy(isNotificationEnabled = isEnabled, isNotificationChanging = isChanging)
+                        }
+                    }
             }
     }
 
     private fun changeNotification(enabled: Boolean) {
+        if (redeemNotificationUseCase.isChanging.value) return
         viewModelScope.launch {
             val succeeded = redeemNotificationUseCase.setEnabled(enabled)
             val message = when {

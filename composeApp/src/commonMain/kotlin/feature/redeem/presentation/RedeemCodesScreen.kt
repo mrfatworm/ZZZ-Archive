@@ -28,8 +28,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import feature.redeem.components.RedeemCodesCard
 import feature.redeem.components.ReportRedeemCodeDialog
+import feature.redeem.components.textRes
 import feature.redeem.model.RedeemCodesState
-import feature.redeem.model.RedeemMessage
 import feature.redeem.model.redemptionUrl
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
@@ -50,15 +50,10 @@ import zzzarchive.composeapp.generated.resources.ic_notifications_off
 import zzzarchive.composeapp.generated.resources.redeem_code_copied
 import zzzarchive.composeapp.generated.resources.redeem_load_failed
 import zzzarchive.composeapp.generated.resources.redeem_no_codes
-import zzzarchive.composeapp.generated.resources.redeem_notify_failed
-import zzzarchive.composeapp.generated.resources.redeem_notify_off_message
-import zzzarchive.composeapp.generated.resources.redeem_notify_on_message
 import zzzarchive.composeapp.generated.resources.redeem_notify_permission_denied
 import zzzarchive.composeapp.generated.resources.redeem_notify_turn_off
 import zzzarchive.composeapp.generated.resources.redeem_notify_turn_on
 import zzzarchive.composeapp.generated.resources.redeem_report
-import zzzarchive.composeapp.generated.resources.redeem_report_failed
-import zzzarchive.composeapp.generated.resources.redeem_report_sent
 import zzzarchive.composeapp.generated.resources.retry
 
 @Composable
@@ -104,15 +99,8 @@ fun RedeemCodesScreen() {
         }
     )
     LaunchedEffect(uiState.message) {
-        val message = when (uiState.message) {
-            RedeemMessage.ReportSent -> getString(Res.string.redeem_report_sent)
-            RedeemMessage.ReportFailed -> getString(Res.string.redeem_report_failed)
-            RedeemMessage.NotificationOn -> getString(Res.string.redeem_notify_on_message)
-            RedeemMessage.NotificationOff -> getString(Res.string.redeem_notify_off_message)
-            RedeemMessage.NotificationFailed -> getString(Res.string.redeem_notify_failed)
-            null -> return@LaunchedEffect
-        }
-        snackbarController.showSnackbar(message)
+        val message = uiState.message ?: return@LaunchedEffect
+        snackbarController.showSnackbar(getString(message.textRes))
         viewModel.onAction(RedeemCodesAction.ConsumeMessage)
     }
 }
@@ -164,13 +152,23 @@ private fun RedeemCodesHeader(
         verticalAlignment = Alignment.CenterVertically
     ) {
         val enabled = uiState.isNotificationEnabled
-        ZzzIconButton(
-            iconRes = if (enabled) Res.drawable.ic_notifications else Res.drawable.ic_notifications_off,
-            contentDescriptionRes =
-                if (enabled) Res.string.redeem_notify_turn_off else Res.string.redeem_notify_turn_on,
-            tint = if (enabled) AppTheme.colors.primary else AppTheme.colors.onSurfaceVariant
-        ) {
-            onAction(RedeemCodesAction.ChangeNotification(!enabled))
+        Box {
+            ZzzIconButton(
+                iconRes = if (enabled) Res.drawable.ic_notifications else Res.drawable.ic_notifications_off,
+                contentDescriptionRes =
+                    if (enabled) Res.string.redeem_notify_turn_off else Res.string.redeem_notify_turn_on,
+                tint = if (enabled) AppTheme.colors.primary else AppTheme.colors.onSurfaceVariant,
+                enabled = !uiState.isNotificationChanging
+            ) {
+                onAction(RedeemCodesAction.ChangeNotification(!enabled))
+            }
+            if (uiState.isNotificationChanging) {
+                CircularProgressIndicator(
+                    modifier = Modifier.matchParentSize(),
+                    color = AppTheme.colors.primary,
+                    strokeWidth = AppTheme.size.border * 2
+                )
+            }
         }
         ZzzOutlineButton(text = stringResource(Res.string.redeem_report)) {
             onAction(RedeemCodesAction.OpenReportDialog)

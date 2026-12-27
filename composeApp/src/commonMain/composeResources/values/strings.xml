@@ -262,7 +262,10 @@
     <string name="redeem_notify_turn_off">Stop new-code notifications</string>
     <string name="redeem_notify_on_message">You’ll be notified when new codes appear</string>
     <string name="redeem_notify_off_message">New-code notifications are off</string>
-    <string name="redeem_notify_failed">Couldn’t change notifications, please try again later</string>
+    <string name="redeem_notify_failed">Couldn’t reach the notification service, so nothing changed. Check your network, then tap the bell on the Codes tab</string>
+    <string name="redeem_notify_prompt">Get notified when new redeem codes appear?\nYou can change this anytime with the bell on the Codes tab.</string>
+    <string name="redeem_notify_prompt_accept">Turn on</string>
+    <string name="redeem_notify_prompt_decline">Not now</string>
     <string name="redeem_notify_permission_denied">Allow notifications for ZZZ Archive in system settings first</string>
     <string name="redeem_notification_title">New redeem codes</string>
     <string name="reward_polychrome">Polychrome</string>

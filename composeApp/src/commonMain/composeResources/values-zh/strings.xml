@@ -260,7 +260,10 @@
     <string name="redeem_notify_turn_off">關閉新兌換碼通知</string>
     <string name="redeem_notify_on_message">有新的兌換碼時會通知你</string>
     <string name="redeem_notify_off_message">已關閉新兌換碼通知</string>
-    <string name="redeem_notify_failed">無法變更通知設定，請稍後再試</string>
+    <string name="redeem_notify_failed">連不上通知服務，設定沒有變更。請檢查網路，再到兌換碼分頁按鈴鐺重試</string>
+    <string name="redeem_notify_prompt">有新的兌換碼時，要通知你嗎？\n之後隨時可以在兌換碼分頁用鈴鐺更改。</string>
+    <string name="redeem_notify_prompt_accept">開啟通知</string>
+    <string name="redeem_notify_prompt_decline">暫時不要</string>
     <string name="redeem_notify_permission_denied">請先到系統設定允許 ZZZ Archive 傳送通知</string>
     <string name="redeem_notification_title">新的兌換碼</string>
     <string name="reward_polychrome">菲林</string>

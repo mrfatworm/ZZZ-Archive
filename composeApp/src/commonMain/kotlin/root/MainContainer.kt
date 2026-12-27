@@ -35,7 +35,10 @@ import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import feature.redeem.components.RedeemNotificationPrompt
+import feature.redeem.components.textRes
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getString
 import org.koin.compose.viewmodel.koinViewModel
 import ui.components.navigation.ModalNavigationDrawerContent
 import ui.components.navigation.ZzzArchiveBottomNavigationBar
@@ -47,8 +50,12 @@ import ui.navigation.NavActions
 import ui.navigation.PendingNavigation
 import ui.navigation.graph.MainNavGraph
 import ui.theme.AppTheme
+import ui.theme.LocalSnackbarController
 import ui.theme.systemVerticalBarInsets
 import ui.utils.NavigationRailSide
+import ui.utils.rememberNotificationPermissionRequester
+import zzzarchive.composeapp.generated.resources.Res
+import zzzarchive.composeapp.generated.resources.redeem_notify_permission_denied
 
 /**
  * @param initialFlow A tab to open once this container is first shown, for a UI rebuilt on a
@@ -87,6 +94,7 @@ fun MainContainer(
             PendingNavigation.consume()
         }
     }
+    RedeemNotificationOffer(viewModel)
     ModalNavigationDrawer(
         drawerContent = {
             ModalNavigationDrawerContent(
@@ -131,6 +139,35 @@ fun MainContainer(
                 }
             }
         )
+    }
+}
+
+@Composable
+private fun RedeemNotificationOffer(viewModel: MainContainerViewModel) {
+    val isPromptVisible by viewModel.isNotificationPromptVisible.collectAsStateWithLifecycle()
+    val message by viewModel.notificationMessage.collectAsStateWithLifecycle()
+    val snackbarController = LocalSnackbarController.current
+    val permissionRequester = rememberNotificationPermissionRequester()
+    val coroutineScope = rememberCoroutineScope()
+    if (isPromptVisible) {
+        RedeemNotificationPrompt(
+            onAccept = {
+                viewModel.closeNotificationPrompt()
+                coroutineScope.launch {
+                    if (permissionRequester.request()) {
+                        viewModel.enableNotification()
+                    } else {
+                        snackbarController.showSnackbar(getString(Res.string.redeem_notify_permission_denied))
+                    }
+                }
+            },
+            onDecline = viewModel::closeNotificationPrompt
+        )
+    }
+    LaunchedEffect(message) {
+        val outcome = message ?: return@LaunchedEffect
+        snackbarController.showSnackbar(getString(outcome.textRes))
+        viewModel.consumeNotificationMessage()
     }
 }
 

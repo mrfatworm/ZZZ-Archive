@@ -45,9 +45,14 @@ class RedeemCodeWatcherTest {
             RedeemNotificationUseCase(preferences, FakePushTopicClient(), FakeLanguageUseCase(), isLive = false)
         )
 
+    private fun turnNotificationsOn() {
+        preferences.redeemNotificationEnabled.value = true
+        preferences.redeemPushTopic.value = "redeem_codes_en_dev"
+    }
+
     @Test
     fun `Emits codes not announced before when notifications are on`() = runTest {
-        preferences.redeemNotificationEnabled.value = true
+        turnNotificationsOn()
         preferences.announcedRedeemCodes.value = setOf("ZZZFOREVER")
         assertEquals(listOf("3BRINGER1202"), watcher.newCodes().first().map { it.code })
         assertEquals(setOf("ZZZFOREVER", "3BRINGER1202"), preferences.announcedRedeemCodes.value)
@@ -55,7 +60,7 @@ class RedeemCodeWatcherTest {
 
     @Test
     fun `The first run only records the list`() = runTest {
-        preferences.redeemNotificationEnabled.value = true
+        turnNotificationsOn()
         assertNull(withTimeoutOrNull(1.hours) { watcher.newCodes().first() })
         assertEquals(setOf("ZZZFOREVER", "3BRINGER1202"), preferences.announcedRedeemCodes.value)
     }
@@ -69,7 +74,7 @@ class RedeemCodeWatcherTest {
 
     @Test
     fun `A failed fetch records nothing so a later one does not announce the whole list`() = runTest {
-        preferences.redeemNotificationEnabled.value = true
+        turnNotificationsOn()
         http.setError(true)
         val emitted = backgroundScope.async { watcher.newCodes(interval = 30.minutes).first() }
         advanceTimeBy(1.minutes)

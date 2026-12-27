@@ -14,6 +14,8 @@ data class RedeemCodesState(
     /** Codes already reported invalid this session, so the dialog does not offer them twice. */
     val reportedCodes: Set<String> = emptySet(),
     val isNotificationEnabled: Boolean = false,
+    /** Waiting for a notification change to go through, which can take seconds on a bad network. */
+    val isNotificationChanging: Boolean = false,
     /** One-shot outcome to show in a snackbar, cleared once the screen has shown it. */
     val message: RedeemMessage? = null
 )

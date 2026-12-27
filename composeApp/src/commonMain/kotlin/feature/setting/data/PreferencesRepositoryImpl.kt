@@ -35,6 +35,8 @@ class PreferencesRepositoryImpl(private val dataStore: DataStore<Preferences>) :
     private val redeemedCodesKey = stringSetPreferencesKey("redeemed_codes")
     private val redeemNotificationEnabledKey = booleanPreferencesKey("redeem_notification_enabled")
     private val redeemPushTopicKey = stringPreferencesKey("redeem_push_topic")
+    private val unsettledRedeemPushTopicKey = stringPreferencesKey("redeem_push_topic_unsettled")
+    private val redeemNotificationAskedKey = booleanPreferencesKey("redeem_notification_asked")
     private val announcedRedeemCodesKey = stringSetPreferencesKey("announced_redeem_codes")
 
     override fun getIsDarkTheme(): Flow<Boolean> = dataStore.data.map {
@@ -113,6 +115,22 @@ class PreferencesRepositoryImpl(private val dataStore: DataStore<Preferences>) :
 
     override suspend fun setRedeemPushTopic(value: String) {
         dataStore.edit { it[redeemPushTopicKey] = value }
+    }
+
+    override fun getUnsettledRedeemPushTopic(): Flow<String> = dataStore.data.map {
+        it[unsettledRedeemPushTopicKey] ?: ""
+    }
+
+    override suspend fun setUnsettledRedeemPushTopic(value: String) {
+        dataStore.edit { it[unsettledRedeemPushTopicKey] = value }
+    }
+
+    override fun getRedeemNotificationAsked(): Flow<Boolean> = dataStore.data.map {
+        it[redeemNotificationAskedKey] ?: false
+    }
+
+    override suspend fun setRedeemNotificationAsked(value: Boolean) {
+        dataStore.edit { it[redeemNotificationAskedKey] = value }
     }
 
     override fun getAnnouncedRedeemCodes(): Flow<Set<String>?> = dataStore.data.map {

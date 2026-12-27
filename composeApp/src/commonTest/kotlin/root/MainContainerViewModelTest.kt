@@ -8,12 +8,14 @@ package root
 import MainDispatcherTest
 import feature.redeem.data.push.FakePushTopicClient
 import feature.redeem.domain.RedeemNotificationUseCase
+import feature.redeem.model.RedeemMessage
 import feature.setting.data.FakePreferenceRepository
 import feature.setting.domain.FakeLanguageUseCase
 import feature.setting.domain.ThemeUseCase
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.first
 
@@ -50,5 +52,35 @@ class MainContainerViewModelTest : MainDispatcherTest() {
             RedeemNotificationUseCase(preferencesRepository, pushClient, FakeLanguageUseCase(), isLive = false)
         )
         assertEquals(setOf("redeem_codes_en_dev"), pushClient.subscribedTopics)
+    }
+
+    @Test
+    fun `First launch offers notifications and accepting turns them on`() = runViewModelTest {
+        assertTrue(viewModel.isNotificationPromptVisible.first { it })
+        viewModel.closeNotificationPrompt()
+        viewModel.enableNotification()
+        assertFalse(viewModel.isNotificationPromptVisible.first { !it })
+        assertEquals(setOf("redeem_codes_en_dev"), pushClient.subscribedTopics)
+        assertEquals(RedeemMessage.NotificationOn, viewModel.notificationMessage.value)
+
+        viewModel.consumeNotificationMessage()
+        assertNull(viewModel.notificationMessage.value)
+    }
+
+    @Test
+    fun `Declining the offer subscribes to nothing and is remembered`() = runViewModelTest {
+        assertTrue(viewModel.isNotificationPromptVisible.first { it })
+        viewModel.closeNotificationPrompt()
+        assertFalse(viewModel.isNotificationPromptVisible.first { !it })
+        assertTrue(preferencesRepository.redeemNotificationAsked.value)
+        assertTrue(pushClient.calls.isEmpty())
+    }
+
+    @Test
+    fun `Accepting without a connection reports the failure`() = runViewModelTest {
+        pushClient.isError = true
+        viewModel.enableNotification()
+        assertEquals(RedeemMessage.NotificationFailed, viewModel.notificationMessage.value)
+        assertFalse(preferencesRepository.redeemNotificationEnabled.value)
     }
 }

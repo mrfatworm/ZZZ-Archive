@@ -23,6 +23,8 @@ class FakePreferenceRepository(
     val redeemedCodes = MutableStateFlow<Set<String>>(emptySet())
     val redeemNotificationEnabled = MutableStateFlow(false)
     val redeemPushTopic = MutableStateFlow("")
+    val unsettledRedeemPushTopic = MutableStateFlow("")
+    val redeemNotificationAsked = MutableStateFlow(false)
     val announcedRedeemCodes = MutableStateFlow<Set<String>?>(null)
 
     override fun getIsDarkTheme(): Flow<Boolean> = flow {
@@ -90,6 +92,18 @@ class FakePreferenceRepository(
 
     override suspend fun setRedeemPushTopic(value: String) {
         redeemPushTopic.value = value
+    }
+
+    override fun getUnsettledRedeemPushTopic(): Flow<String> = unsettledRedeemPushTopic
+
+    override suspend fun setUnsettledRedeemPushTopic(value: String) {
+        unsettledRedeemPushTopic.value = value
+    }
+
+    override fun getRedeemNotificationAsked(): Flow<Boolean> = redeemNotificationAsked
+
+    override suspend fun setRedeemNotificationAsked(value: Boolean) {
+        redeemNotificationAsked.value = value
     }
 
     override fun getAnnouncedRedeemCodes(): Flow<Set<String>?> = announcedRedeemCodes

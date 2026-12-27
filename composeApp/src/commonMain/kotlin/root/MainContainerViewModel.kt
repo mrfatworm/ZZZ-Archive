@@ -3,10 +3,12 @@ package root
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import feature.redeem.domain.RedeemNotificationUseCase
+import feature.redeem.model.RedeemMessage
 import feature.setting.domain.ThemeUseCase
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
@@ -32,6 +34,33 @@ class MainContainerViewModel(
             .onStart {
                 observeIsDarkTheme()
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), _isDark.value)
+
+    /** Whether to offer redeem-code notifications: the first launch of a version that can ask. */
+    val isNotificationPromptVisible = redeemNotificationUseCase
+        .shouldAsk()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), false)
+
+    private val _notificationMessage = MutableStateFlow<RedeemMessage?>(null)
+
+    /** One-shot outcome of accepting the prompt, cleared once shown. */
+    val notificationMessage = _notificationMessage.asStateFlow()
+
+    /** Closes the prompt for good, whatever the answer was. */
+    fun closeNotificationPrompt() {
+        viewModelScope.launch { redeemNotificationUseCase.markAsked() }
+    }
+
+    fun enableNotification() {
+        viewModelScope.launch {
+            val succeeded = redeemNotificationUseCase.setEnabled(true)
+            _notificationMessage.value =
+                if (succeeded) RedeemMessage.NotificationOn else RedeemMessage.NotificationFailed
+        }
+    }
+
+    fun consumeNotificationMessage() {
+        _notificationMessage.value = null
+    }
 
     private fun observeIsDarkTheme() {
         isDarkThemeJob?.cancel()

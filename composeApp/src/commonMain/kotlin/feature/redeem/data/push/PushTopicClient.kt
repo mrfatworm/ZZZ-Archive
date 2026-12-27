@@ -6,7 +6,9 @@
 package feature.redeem.data.push
 
 import kotlin.coroutines.resume
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * A platform's push channel. Each app shell supplies its own to Koin (Firebase Messaging on
@@ -38,8 +40,19 @@ class NoOpPushTopicClient : PushTopicClient {
     ) = onResult(true)
 }
 
-suspend fun PushTopicClient.awaitSubscribe(topic: String): Boolean =
-    suspendCancellableCoroutine { continuation -> subscribe(topic) { continuation.resume(it) } }
+/**
+ * How long to wait for a topic change. On a network that cannot reach it, Firebase keeps retrying
+ * without ever reporting back, so without a limit the caller would wait forever.
+ */
+val PUSH_TOPIC_TIMEOUT = 15.seconds
 
-suspend fun PushTopicClient.awaitUnsubscribe(topic: String): Boolean =
-    suspendCancellableCoroutine { continuation -> unsubscribe(topic) { continuation.resume(it) } }
+/** False when the subscribe failed or did not finish in [PUSH_TOPIC_TIMEOUT]; it may still land later. */
+suspend fun PushTopicClient.awaitSubscribe(topic: String): Boolean = awaitResult { subscribe(topic, it) }
+
+/** False when the unsubscribe failed or did not finish in [PUSH_TOPIC_TIMEOUT]; it may still land later. */
+suspend fun PushTopicClient.awaitUnsubscribe(topic: String): Boolean = awaitResult { unsubscribe(topic, it) }
+
+private suspend fun awaitResult(change: (onResult: (Boolean) -> Unit) -> Unit): Boolean =
+    withTimeoutOrNull(PUSH_TOPIC_TIMEOUT) {
+        suspendCancellableCoroutine { continuation -> change { continuation.resume(it) } }
+    } ?: false
