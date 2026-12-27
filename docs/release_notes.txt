@@ -1,5 +1,5 @@
 ### New Features
-- Add a Codes tab that lists redeem codes, with notifications for new ones
+- Add a Codes tab that lists redeem codes, with notifications for new ones that the app offers to turn on at first launch
 - Switch language without restarting the app
 - Add the Armorer specialty introduced in version 3.2
 - Fit the layout to iPhone Duo
