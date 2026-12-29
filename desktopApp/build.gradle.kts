@@ -12,8 +12,9 @@ plugins {
 dependencies {
     implementation(projects.composeApp)
 
-    // Replaces the deprecated compose.desktop.currentOs: the desktop artifacts now carry every OS's
-    // native binaries, and packaging strips the ones the target OS does not need.
+    // Skiko's native half for the OS that builds. Compose 1.12 does not bring it with the ui
+    // artifact; 1.13 does, for every OS at once, and deprecates this accessor.
+    implementation(compose.desktop.currentOs)
     implementation(libs.compose.ui)
     implementation(libs.compose.foundation)
     implementation(libs.compose.components.resources)
@@ -141,12 +142,13 @@ compose.desktop {
     }
 }
 
-// Compose builds a macOS installer in two jpackage runs and hands --resource-dir only to the first,
-// the one that makes the app image. The second, which wraps it in the .pkg, then never sees the
-// product-def.plist Compose wrote from minimumSystemVersion and falls back to jpackage's own, whose
-// minimum is 10.11. App Store Connect rejects that upload (90264): the lowest minimum system
-// version in the .pkg has to equal LSMinimumSystemVersion. The directory is the plugin's own
-// `jpackageResources`, which it does not expose.
+// Compose builds a macOS installer in two jpackage runs, and its 1.13.0 plugin hands --resource-dir
+// only to the first, the one that makes the app image. The second, which wraps it in the .pkg, then
+// never sees the product-def.plist Compose wrote from minimumSystemVersion and falls back to
+// jpackage's own, whose minimum is 10.11. App Store Connect rejects that upload (90264): the lowest
+// minimum system version in the .pkg has to equal LSMinimumSystemVersion. The directory is the
+// plugin's own `jpackageResources`, which it does not expose. The 1.12 plugin passes the argument
+// itself; jpackage takes it twice without complaint, so this stays for the next upgrade.
 tasks.withType<AbstractJPackageTask>().configureEach {
     if (targetFormat == TargetFormat.Pkg) {
         freeArgs.addAll(

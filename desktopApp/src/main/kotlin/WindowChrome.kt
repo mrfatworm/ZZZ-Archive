@@ -51,7 +51,8 @@ val windowTopInset: Dp
 fun setupWindowDecorations() {
     if (isMac) {
         // Keeps Metal drawing in step with live resize, so the content that now fills the whole
-        // window does not leave blank strips at the edges while it is dragged.
+        // window does not leave blank strips at the edges while it is dragged. Only Skiko 0.156 and
+        // later reads it, which is Compose 1.13: on 1.12 it does nothing and the strips can show.
         System.setProperty("skiko.rendering.macos.metalSynchronousLiveResize", "true")
     } else {
         System.setProperty("flatlaf.useWindowDecorations", "true")

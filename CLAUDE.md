@@ -362,11 +362,12 @@ gitignored and restored from a secret; the two entitlements files beside them ar
 expires after a year and still packages fine when expired, so the workflow checks the date before it
 builds, and compares the bundle id, version and build number of the finished app before it uploads.
 
-Compose builds that `.pkg` in two jpackage runs and passes `--resource-dir` only to the first, so
-`desktopApp/build.gradle.kts` adds it to the second. Without it the installer carries jpackage's
-own minimum system version, 10.11, beside the app's 12.0, and App Store Connect rejects an upload
-whose two values differ (90264) after packaging and signing have both succeeded. The workflow
-compares them before it uploads.
+Compose builds that `.pkg` in two jpackage runs, and its 1.13.0 plugin passes `--resource-dir` only
+to the first, so `desktopApp/build.gradle.kts` adds it to the second. Without it the installer
+carries jpackage's own minimum system version, 10.11, beside the app's 12.0, and App Store Connect
+rejects an upload whose two values differ (90264) after packaging and signing have both succeeded.
+The 1.12 plugin the project is on passes it by itself and the extra copy is harmless; it stays for
+the next upgrade. The workflow compares the two values before it uploads.
 
 A sandboxed app cannot load a native library it unpacked itself: the copy is quarantined, Gatekeeper
 refuses it, and the user gets a malware warning about a `jna….tmp` file. So the Mac App Store build

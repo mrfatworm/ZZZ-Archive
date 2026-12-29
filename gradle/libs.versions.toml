@@ -6,8 +6,13 @@ androidx-core = "1.19.1"
 androidx-lifecycle = "2.11.0"
 buildConfig = "6.1.2"
 sketch = "4.7.0"
-compose-adaptive = "1.4.0-alpha01"
-compose-plugin = "1.13.0"
+# Compose is held at 1.12.2, with the Material3 and Adaptive releases that go with it. On 1.13.0 iOS
+# keeps the content of a dismissed dialog composed, where it goes on taking the back gesture, and a
+# FlatLaf title bar on Windows was seen with its icon and buttons on white, which is suspected of the
+# same upgrade but not confirmed. Going up again means ZzzSlider back on SliderState (Material3 1.5
+# drops the overload it uses) and dropping compose.desktop.currentOs from desktopApp.
+compose-adaptive = "1.3.0"
+compose-plugin = "1.12.2"
 cryptography = "0.6.0"
 datastore = "1.3.0"
 kotlin = "2.5.0"
@@ -26,7 +31,7 @@ okio = "3.18.2"
 room = "2.8.5"
 sqlite = "2.7.1"
 splashscreen = "1.2.0"
-material3 = "1.13.0"
+material3 = "1.12.0-alpha03"
 
 [libraries]
 #=== Jetbrains
