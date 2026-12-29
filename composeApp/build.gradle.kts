@@ -12,6 +12,15 @@ plugins {
     alias(libs.plugins.buildConfig)
 }
 
+// Sketch builds its Ktor client without naming an engine, so Ktor takes the first one on the
+// classpath. Left alone, sketch-http-ktor3 brings Ktor's Java engine beside our OkHttp, and a
+// packaged Windows app lists it first: it needs java.net.http, which the packaged runtime does not
+// carry, and the app dies at its first image. OkHttp is the one engine we ship;
+// DesktopHttpEngineTest fails if another turns up.
+configurations.configureEach {
+    exclude(group = "io.ktor", module = "ktor-client-java")
+}
+
 kotlin {
     compilerOptions {
         // expect/actual classes (the Room constructors, the database and DataStore factories) are
