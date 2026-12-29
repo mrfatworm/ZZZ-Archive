@@ -1,0 +1,370 @@
+name: Deploy to Mac App Store
+
+# 手動 dispatch：Live .pkg → 上傳 App Store Connect（之後出現在 TestFlight for macOS）→ 打
+# live_macos/N tag。送審那一步保留人工。
+#
+# 需要的 secrets（前三個是這支專用，其餘與 TestFlight 那支共用）：
+#   MAC_P12_BASE64                   3rd Party Mac Developer Application 與 Installer 兩張憑證
+#                                    連同私鑰匯出成同一個 .p12，再 base64
+#   MAC_P12_PASSWORD                 匯出 .p12 時設的密碼
+#   MAC_PROVISIONING_PROFILE_BASE64  Mac App Store 的 provisioning profile（com.mrfatworm.zzzarchive），
+#                                    base64。一年到期，到期前要重產並換掉這個 secret
+#   APP_STORE_CONNECT_API_KEY_KEY_ID / _ISSUER_ID / _CONTENT
+#   AES_KEY
+# 選用：
+#   DISCORD_WEBHOOK_URL                      發佈完成的通知；沒設就略過
+#   MAC_RUNTIME_PROVISIONING_PROFILE_BASE64  內嵌 JVM runtime 另外用一份 profile 時才設；
+#                                            沒設就跟 App 本體用同一份，歷來的版本都是這樣出的
+#
+# 跟 TestFlight 那支一樣跑在 self-hosted Mac（維護者的開發機）。這個 repo 是 public，能這樣做
+# 只因為觸發條件是 workflow_dispatch：只有對 repo 有寫入權限的人才按得到。
+# ⚠️ 不要替這支 workflow 加上 pull_request / pull_request_target 觸發：fork PR 跑的是 PR 裡的
+# workflow 檔，等於讓任何人在這台機器上執行程式。
+# 這支不挑 Xcode 版本：App 的主執行檔是 JDK 帶的 launcher，不連結機器上的 SDK，
+# 所以沒有 TestFlight 那支的 MIN_XCODE_VERSION 檢查。用到 Xcode 的只有上傳用的 altool。
+on:
+  workflow_dispatch:
+    inputs:
+      release-notes:
+        description: "Discord 通知的版本內容（留空＝自上一個 live_macos tag 以來的 git log，不含 docs / chore / ci / test / build / release）"
+        required: false
+        default: ""
+
+# 上傳成功後要推 live_macos/N tag。
+permissions:
+  contents: write
+
+# 兩個 dispatch 同時跑會算出同一個 build number（tag 計數器在打 tag 之前不互斥），
+# 也會搶同一個簽章 keychain 與同一份 build 目錄，整支序列化。
+concurrency:
+  group: deploy-macos
+
+env:
+  # daemon=false：用完即走，不在開發機上留一顆 8G 的 Gradle daemon。
+  GRADLE_OPTS: "-Dorg.gradle.daemon=false"
+  # runner 是 launchd 起的服務，繼承不到登入 shell 的語系。在單 byte 語系下 bash 會把緊接在
+  # 變數後面的中文字第一個 byte 併進變數名稱，配上 set -u 整段 script 就死了。
+  LANG: en_US.UTF-8
+  LC_ALL: en_US.UTF-8
+  BUNDLE_ID: com.mrfatworm.zzzarchive
+
+jobs:
+  deploy-macos:
+    # desktopApp/resources/macos-arm64 只帶 arm64 的 native library，產物也只出 arm64。
+    # Apple 允許只出 Apple silicon 的條件是 minimumSystemVersion 12.0 以上，build.gradle.kts 已經是。
+    runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # 自動產生的 release notes 要列出上一個 tag 到 HEAD 的 commit
+          fetch-depth: 0
+
+      # 打包要跑好幾分鐘，secrets 缺漏要在 build 前 fail-fast，不要等簽章或上傳才爆。
+      - name: Validate secrets
+        env:
+          CERT_P12: ${{ secrets.MAC_P12_BASE64 }}
+          CERT_PASSWORD: ${{ secrets.MAC_P12_PASSWORD }}
+          APP_PROFILE: ${{ secrets.MAC_PROVISIONING_PROFILE_BASE64 }}
+          AES_KEY: ${{ secrets.AES_KEY }}
+          ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ISSUER_ID }}
+          ASC_KEY_CONTENT: ${{ secrets.APP_STORE_CONNECT_API_KEY_CONTENT }}
+        run: |
+          set -euo pipefail
+          missing=0
+          for name in CERT_P12 CERT_PASSWORD APP_PROFILE AES_KEY ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_CONTENT; do
+            if [ -z "${!name}" ]; then
+              echo "::error::$name 對應的 secret 未設定"
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      # 不開 cache: gradle：self-hosted 的 ~/.gradle 本來就跨 run 保留，上傳下載 remote cache
+      # 只是多花時間。JDK 只會下載一次，之後從 runner tool cache 取用。
+      # jpackage 用的就是這一份 JDK，App 內嵌的 runtime 也從它 jlink 出來。
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'zulu'
+          java-version: '21'
+
+      # sdk.dir：runner 的 checkout 目錄沒有 local.properties，而 settings.gradle.kts 帶 androidApp，
+      # 任何 gradle 呼叫都會設定 Android plugin。
+      # secret 走 env 再引用，不直接插值進 script：值含 shell 特殊字元會被展開。
+      - name: Set up local.properties
+        env:
+          AES_KEY: ${{ secrets.AES_KEY }}
+        run: |
+          set -euo pipefail
+          SDK_DIR="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
+          if [ ! -d "$SDK_DIR" ]; then
+            echo "::error::找不到 Android SDK（$SDK_DIR）。在 runner 的帳號下裝好，或替 runner 設 ANDROID_HOME"
+            exit 1
+          fi
+          {
+            echo "sdk.dir=$SDK_DIR"
+            echo "AES_KEY=$AES_KEY"
+          } > local.properties
+
+      # build number 不寫在 repo 裡：取 live_macos/* tag 的最大值 +1，上傳成功後再把 tag 打回去。
+      - name: Resolve version code
+        id: version
+        uses: ./.github/actions/resolve-version-code
+        with:
+          platform: macos
+
+      # altool 只從 API_PRIVATE_KEYS_DIR 讀金鑰檔，檔名必須是 AuthKey_<KeyID>.p8。
+      # 這個 secret 是 fastlane 的 key_content 格式：.p8 的內容，換行可能是真的換行，
+      # 也可能被存成字面的 \n。兩種都還原成標準 PEM，再用 openssl 驗一次，
+      # 格式不對在這裡就停，不要等打包完才在上傳時爆。
+      - name: Write App Store Connect API key
+        env:
+          ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_KEY_ID }}
+          ASC_KEY_CONTENT: ${{ secrets.APP_STORE_CONNECT_API_KEY_CONTENT }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/private_keys"
+          chmod 700 "$RUNNER_TEMP/private_keys"
+          KEY_FILE="$RUNNER_TEMP/private_keys/AuthKey_${ASC_KEY_ID}.p8"
+          printf '%s\n' "$ASC_KEY_CONTENT" | perl -pe 's/\\n/\n/g' > "$KEY_FILE"
+          chmod 600 "$KEY_FILE"
+          if ! openssl pkey -in "$KEY_FILE" -noout 2>/dev/null; then
+            echo "::error::APP_STORE_CONNECT_API_KEY_CONTENT 不是有效的 .p8 私鑰內容"
+            exit 1
+          fi
+
+      # jpackage 不做 automatic signing：兩份 profile 得以檔案形式放在 build.gradle.kts 指的位置。
+      # 兩份 entitlements 已經在版控裡。
+      # 過期的 profile 一樣打得出 .pkg，要到上傳才被 App Store Connect 退回，所以先在這裡驗：
+      # 沒過期、App ID 是這個 App 的。貼錯 secret（例如貼成 iOS 的 profile）也在這裡現形。
+      - name: Restore provisioning profiles
+        env:
+          APP_PROFILE: ${{ secrets.MAC_PROVISIONING_PROFILE_BASE64 }}
+          RUNTIME_PROFILE: ${{ secrets.MAC_RUNTIME_PROVISIONING_PROFILE_BASE64 }}
+        run: |
+          set -euo pipefail
+          NOW=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          restore() {
+            # $1 secret 名稱、$2 base64 內容、$3 目的檔
+            printf '%s' "$2" | base64 --decode > "$3"
+            if ! security cms -D -i "$3" > "$RUNNER_TEMP/profile.plist" 2>/dev/null; then
+              echo "::error::$1 解不開，不是 base64 過的 .provisionprofile"
+              exit 1
+            fi
+            app_id=$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:com.apple.application-identifier' "$RUNNER_TEMP/profile.plist")
+            # ISO 8601 的 UTC 時間可以直接當字串比大小
+            expires=$(plutil -extract ExpirationDate raw -o - "$RUNNER_TEMP/profile.plist")
+            echo "$1: $app_id, expires $expires"
+            case "$app_id" in
+              *".$BUNDLE_ID") ;;
+              *) echo "::error::$1 的 App ID 是 $app_id，不是 $BUNDLE_ID 的 Mac App Store profile"; exit 1 ;;
+            esac
+            if [[ "$expires" < "$NOW" ]]; then
+              echo "::error::$1 已在 $expires 到期，到 Apple Developer 重產一份並更新這個 secret"
+              exit 1
+            fi
+          }
+          restore MAC_PROVISIONING_PROFILE_BASE64 "$APP_PROFILE" \
+            desktopApp/config/macos/embedded.provisionprofile
+          if [ -n "$RUNTIME_PROFILE" ]; then
+            restore MAC_RUNTIME_PROVISIONING_PROFILE_BASE64 "$RUNTIME_PROFILE" \
+              desktopApp/config/macos/runtime.provisionprofile
+          else
+            cp desktopApp/config/macos/embedded.provisionprofile \
+               desktopApp/config/macos/runtime.provisionprofile
+          fi
+
+      # --------------------------------------------------------------------------
+      # 簽章：workflow 自建的暫存 keychain（憑證來自 secrets 的 .p12），跑完刪除。
+      # 與 deploy-to-ios-testflight.yml 同一套機制，改其中一邊時兩邊一起看。
+      # ⚠️ 不能改用 runner 機上的 login keychain：runner 由 launchd 常駐，它的 security session
+      # 拿不到 GUI 登入時的解鎖狀態，login keychain 在該 session 是鎖住的，
+      # codesign 會以 errSecInternalComponent 失敗。
+      # --------------------------------------------------------------------------
+      - name: Create signing keychain
+        env:
+          CERT_P12: ${{ secrets.MAC_P12_BASE64 }}
+          CERT_PASSWORD: ${{ secrets.MAC_P12_PASSWORD }}
+        run: |
+          set -euo pipefail
+          KEYCHAIN="$RUNNER_TEMP/zzz-archive-mac-signing.keychain-db"
+          echo "SIGNING_KEYCHAIN=$KEYCHAIN" >> "$GITHUB_ENV"
+
+          LOGIN_KEYCHAIN="$HOME/Library/Keychains/login.keychain-db"
+
+          # 先 reconcile 再動任何東西：搜尋清單是使用者共用狀態，runner 被殺（重開機、
+          # service 重啟）時沒有 step 會跑收尾。上一輪殘留的這一把、以及檔案已不存在的項目
+          # 都濾掉，否則這一輪會把它們當成「原始清單」存起來再還原回去。
+          security delete-keychain "$KEYCHAIN" 2>/dev/null || true
+          ORIGINAL=""
+          while IFS= read -r entry; do
+            if [ -n "$entry" ] && [ "$entry" != "$KEYCHAIN" ] && [ -e "$entry" ]; then
+              ORIGINAL="${ORIGINAL}${entry}"$'\n'
+            fi
+          done < <(security list-keychains -d user | tr -d '"' | sed 's/^[[:space:]]*//')
+
+          if [ -z "$ORIGINAL" ]; then
+            # 濾完是空的＝上一輪被殺在半路，清單裡只剩已刪掉的暫存 keychain。
+            # 照原樣還原會讓使用者的 login keychain 永遠不在搜尋清單裡。
+            ORIGINAL="$LOGIN_KEYCHAIN"$'\n'
+          elif ! printf '%s' "$ORIGINAL" | grep -qxF "$LOGIN_KEYCHAIN"; then
+            # 清單裡有別的 keychain 卻沒有 login keychain＝同一台機器上另一個部署（TestFlight
+            # 那支，或別的 repo 的 runner）正把清單換成它自己的。這時再換一次會讓對方簽章失敗，
+            # 兩邊各自還原快照還會互相蓋掉，所以不動手，直接停。
+            echo "::error::keychain 搜尋清單正被另一個部署占用，等它跑完再重跑：$(printf '%s' "$ORIGINAL" | tr '\n' ' ')"
+            exit 1
+          fi
+
+          # 還原資訊在任何 mutate 之前就落地（GITHUB_ENV 只對後續 step 生效）
+          {
+            echo "KEYCHAIN_LIST_SAVED=1"
+            echo "ORIGINAL_KEYCHAINS<<KEYCHAIN_EOF"
+            printf '%s' "$ORIGINAL"
+            echo "KEYCHAIN_EOF"
+          } >> "$GITHUB_ENV"
+
+          # keychain 密碼只在這個 run 內有用（keychain 跑完就刪），隨機值即可
+          KEYCHAIN_PASSWORD=$(uuidgen)
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          # 不設任何上鎖條件：中途鎖起來只會讓 codesign／productbuild 拿不到私鑰。
+          security set-keychain-settings "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+
+          printf '%s' "$CERT_P12" | base64 --decode > "$RUNNER_TEMP/mac-certs.p12"
+          chmod 600 "$RUNNER_TEMP/mac-certs.p12"
+          # productbuild 簽 .pkg 用的是 Installer 憑證，一起授權才不會在打包最後一步失敗。
+          security import "$RUNNER_TEMP/mac-certs.p12" -k "$KEYCHAIN" -P "$CERT_PASSWORD" \
+            -T /usr/bin/codesign -T /usr/bin/productbuild -T /usr/bin/security -f pkcs12
+          rm -f "$RUNNER_TEMP/mac-certs.p12"
+
+          # 非互動 session 必須明確授權，否則 codesign 取私鑰時照樣 errSecInternalComponent。
+          security set-key-partition-list -S apple-tool:,apple:,codesign:,productbuild: \
+            -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" > /dev/null
+
+          # 搜尋清單只留這一把。jpackage 收得到 keychain 路徑，productbuild 走的卻是搜尋清單；
+          # 而 login keychain 裡有同幾張憑證的副本，挑到那份會卡在沒人能按的「允許」對話框上。
+          security list-keychains -d user -s "$KEYCHAIN"
+
+          # App 本體與 .pkg 各用一張憑證。find-identity -v 只列憑證鏈完整且未過期的身分，
+          # 少任何一張都在這裡停，不要等打包跑完才在簽章那一步爆。
+          IDENTITIES=$(security find-identity -v "$KEYCHAIN")
+          printf '%s\n' "$IDENTITIES"
+          for kind in "3rd Party Mac Developer Application" "3rd Party Mac Developer Installer"; do
+            if ! printf '%s\n' "$IDENTITIES" | grep -qF "$kind:"; then
+              echo "::error::MAC_P12_BASE64 裡沒有可用的「$kind」憑證（沒匯出、已過期，或匯出時沒帶私鑰）"
+              exit 1
+            fi
+          done
+
+      # -PmacOsAppStoreRelease=true 才會套 sandbox entitlements、兩份 profile 與 App Store 簽章。
+      - name: Package signed pkg
+        env:
+          VERSION_CODE: ${{ steps.version.outputs.version_code }}
+        run: |
+          ./gradlew :desktopApp:packagePkg \
+            -Pzzz.variant=Live \
+            -PmacOsAppStoreRelease=true \
+            -Pzzz.versionCode="$VERSION_CODE" \
+            -Pzzz.macSigningKeychain="$SIGNING_KEYCHAIN"
+
+      # 上傳的東西撤不回來，送出前先對一次：bundle id 是 Live 的那個、版本與 build number
+      # 是這一輪算出來的、.pkg 有簽章。任何一項不對都代表版本號或 variant 的接線壞了。
+      - name: Verify package
+        id: package
+        env:
+          VERSION_NAME: ${{ steps.version.outputs.version_name }}
+          VERSION_CODE: ${{ steps.version.outputs.version_code }}
+        run: |
+          set -euo pipefail
+          PLIST=$(ls -d desktopApp/build/compose/binaries/main/app/*.app)/Contents/Info.plist
+          check() {
+            actual=$(/usr/libexec/PlistBuddy -c "Print :$1" "$PLIST")
+            if [ "$actual" != "$2" ]; then
+              echo "::error::$1 是 $actual，預期 $2"
+              exit 1
+            fi
+            echo "$1 = $actual"
+          }
+          check CFBundleIdentifier "$BUNDLE_ID"
+          check CFBundleShortVersionString "$VERSION_NAME"
+          check CFBundleVersion "$VERSION_CODE"
+
+          PKG=$(ls desktopApp/build/compose/binaries/main/pkg/*.pkg)
+          pkgutil --check-signature "$PKG"
+          echo "path=$PKG" >> "$GITHUB_OUTPUT"
+
+      # altool 停用的是公證功能，上傳 App Store 仍然支援。xcodebuild 只認 xcarchive，
+      # jpackage 出的是 .pkg，所以不能走 TestFlight 那支的路。
+      - name: Upload to App Store Connect
+        env:
+          ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ISSUER_ID }}
+          API_PRIVATE_KEYS_DIR: ${{ runner.temp }}/private_keys
+          PKG: ${{ steps.package.outputs.path }}
+        run: |
+          xcrun altool --upload-app -f "$PKG" -t macos \
+            --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
+
+      - name: Resolve release notes
+        id: notes
+        uses: ./.github/actions/resolve-release-notes
+        with:
+          input-notes: ${{ inputs.release-notes }}
+          previous-tag: ${{ steps.version.outputs.previous_tag }}
+
+      # 排在上傳之後：上傳失敗就不打，這個號碼留給下一輪重用。
+      # checkout 已備妥推送憑證，不需另設 remote URL。
+      - name: Tag release
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          git tag "$TAG"
+          git push origin "$TAG"
+
+      # 通知失敗不得讓已成功的 deploy 標紅：tag 已經打了，重跑會多跳一號。
+      - name: Post Discord notification
+        continue-on-error: true
+        uses: ./.github/actions/post-discord-message
+        with:
+          webhook-url: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          title: "ZZZ Archive macOS 已上傳至 App Store Connect（TestFlight 處理中）"
+          environment: LIVE ${{ steps.version.outputs.version_name }} (${{ steps.version.outputs.tag }})
+          release-notes: ${{ steps.notes.outputs.value }}
+
+      # runner 就是開發機，job 結束後這些東西不會隨機器一起消失，一律主動收尾。
+      # keychain 先還原搜尋清單再刪，順序反了會在使用者的清單裡留下不存在的項目。
+      # keychain 路徑寫死、無條件刪：若靠上一步寫入的變數來判斷，import 失敗（例如 p12 密碼錯）
+      # 時就會把含私鑰的 keychain 留在機器上。
+      # 不跑 gradlew --stop：它會停掉這個帳號下同一版 Gradle 的所有 daemon，包括維護者自己
+      # 正在跑的 build。
+      - name: Cleanup
+        if: always()
+        run: |
+          KEYCHAIN="$RUNNER_TEMP/zzz-archive-mac-signing.keychain-db"
+          if [ -n "${KEYCHAIN_LIST_SAVED:-}" ]; then
+            CURRENT=$(security list-keychains -d user | tr -d '"' | sed 's/^[[:space:]]*//')
+            if [ "$CURRENT" = "$KEYCHAIN" ]; then
+              # 清單還是這一輪設的樣子：還原成開始前存下的那份。
+              RESTORE="${ORIGINAL_KEYCHAINS:-}"
+            else
+              # 清單被別人動過（或這一輪根本還沒換掉它）：只拿掉自己這一把，不蓋掉別人的。
+              RESTORE=$(printf '%s\n' "$CURRENT" | grep -vxF "$KEYCHAIN" || true)
+            fi
+            # 無論如何不留空清單：那會讓 login keychain 從此不被搜尋。
+            if [ -z "$RESTORE" ]; then
+              RESTORE="$HOME/Library/Keychains/login.keychain-db"
+            fi
+            OLDIFS="$IFS"; IFS=$'\n'
+            set -- $RESTORE
+            IFS="$OLDIFS"
+            security list-keychains -d user -s "$@" \
+              || echo "::warning::keychain 搜尋清單還原失敗，請檢查 security list-keychains -d user"
+          fi
+          security delete-keychain "$KEYCHAIN" 2>/dev/null || true
+          rm -rf "$RUNNER_TEMP/private_keys"
+          rm -f "$RUNNER_TEMP/mac-certs.p12" "$RUNNER_TEMP/profile.plist" local.properties \
+                desktopApp/config/macos/embedded.provisionprofile \
+                desktopApp/config/macos/runtime.provisionprofile
+          rm -rf .gradle/configuration-cache

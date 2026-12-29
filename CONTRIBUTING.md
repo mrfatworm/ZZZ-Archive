@@ -93,10 +93,14 @@ This project follows a GitFlow-style model with two long-lived branch roles:
 
 - **Feature branches** (`feature/xxx`, `fix/xxx`, `refactor/xxx`) branch off `main` and merge
   back into `main` with **Squash and merge**, keeping one clean commit per change.
-- **Releasing**: bump the version on `main` first, then cut `release/x.x.x` from `main`. The Google
-  Play and TestFlight deploy workflows are manual only: run them from the Actions tab (or
-  `gh workflow run <file> --ref release/x.x.x`) against the release branch. Each upload needs a new
-  `zzzVersionCode`, so a hotfix pushed to a release branch does not redeploy until it is bumped.
+- **Releasing**: bump `zzz.version` in `gradle.properties` on `main` first, then cut
+  `release/x.x.x` from `main`. The deploy workflows (Google Play, TestFlight, Mac App Store,
+  Microsoft Store, GitHub Release APK) are manual only: run them from the Actions tab (or
+  `gh workflow run <file> --ref release/x.x.x`) against the release branch. Build numbers are not
+  in the repository: each deploy takes the next one from the `live_<platform>/N` git tags and pushes
+  the tag back once the upload succeeded, so a hotfix on a release branch redeploys as it is. The
+  Microsoft Store is the exception, since an MSIX version is the version name itself: a hotfix
+  there needs a new `zzz.version`.
 - **Hotfixes** for a shipped version are committed on that version's `release/x.x.x` branch.
 - **Hotfixes forward-port automatically**: a push to `release/**` runs
   `.github/workflows/forward-port-hotfix.yml`, which cherry-picks the new commits onto `main` and

@@ -7,8 +7,18 @@ name: Deploy to TestFlight
 # 等於讓任何人在這台機器上執行程式。
 on:
   workflow_dispatch:
+    inputs:
+      release-notes:
+        description: "Discord 通知的版本內容（留空＝自上一個 live_ios tag 以來的 git log，不含 docs / chore / ci / test / build / release）"
+        required: false
+        default: ""
 
-# 兩個 dispatch 同時跑會搶同一個簽章 keychain 與同一份 build 目錄，整支序列化。
+# 上傳成功後要推 live_ios/N tag。
+permissions:
+  contents: write
+
+# 兩個 dispatch 同時跑會搶同一個簽章 keychain 與同一份 build 目錄，還會算出同一個 build number
+# （tag 計數器在打 tag 之前不互斥），整支序列化。
 concurrency:
   group: deploy-ios
 
@@ -29,6 +39,9 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
+        with:
+          # 自動產生的 release notes 要列出上一個 tag 到 HEAD 的 commit
+          fetch-depth: 0
 
       # 出貨用哪版 SDK 連結直接決定新尺寸裝置是否跑相容模式，留在 log 裡事後可查。
       # 不用 xcode-select 切版本：那需要 sudo，而且會改掉整台開發機的預設 Xcode。
@@ -64,6 +77,14 @@ jobs:
             fi
           done
           exit "$missing"
+
+      # build number 不寫在 repo 裡：取 live_ios/* tag 的最大值 +1，上傳成功後再把 tag 打回去。
+      # 版本名稱（zzz.version）由 Fastfile 自己從 gradle.properties 讀。
+      - name: Resolve version code
+        id: version
+        uses: ./.github/actions/resolve-version-code
+        with:
+          platform: ios
 
       # 不開 cache: gradle：self-hosted 的 ~/.gradle 與 ~/.konan 本來就跨 run 保留，
       # 上傳下載 remote cache 只是多花時間。JDK 只會下載一次，之後從 runner tool cache 取用。
@@ -213,7 +234,34 @@ jobs:
           APP_STORE_CONNECT_API_KEY_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ISSUER_ID }}
           APP_STORE_CONNECT_API_KEY_CONTENT: ${{ secrets.APP_STORE_CONNECT_API_KEY_CONTENT }}
           MATCH_PROVISIONING_PROFILE_MAPPING: "zzz archive iOS"
+          ZZZ_VERSION_CODE: ${{ steps.version.outputs.version_code }}
         run: bundle exec fastlane beta
+
+      - name: Resolve release notes
+        id: notes
+        uses: ./.github/actions/resolve-release-notes
+        with:
+          input-notes: ${{ inputs.release-notes }}
+          previous-tag: ${{ steps.version.outputs.previous_tag }}
+
+      # 排在上傳之後：上傳失敗就不打，這個號碼留給下一輪重用。
+      # checkout 已備妥推送憑證，不需另設 remote URL。
+      - name: Tag release
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          git tag "$TAG"
+          git push origin "$TAG"
+
+      # 通知失敗不得讓已成功的 deploy 標紅：tag 已經打了，重跑會多跳一號。
+      - name: Post Discord notification
+        continue-on-error: true
+        uses: ./.github/actions/post-discord-message
+        with:
+          webhook-url: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          title: "ZZZ Archive iOS 已上傳至 TestFlight"
+          environment: LIVE ${{ steps.version.outputs.version_name }} (${{ steps.version.outputs.tag }})
+          release-notes: ${{ steps.notes.outputs.value }}
 
       # runner 就是開發機，job 結束後這些東西不會隨機器一起消失，一律主動收尾。
       # keychain 先還原搜尋清單再刪，順序反了會在使用者的清單裡留下不存在的項目。

@@ -31,6 +31,25 @@ platform :ios do
     )
     
     # -------------------------------------------------------------------------
+    # Version
+    # -------------------------------------------------------------------------
+    # Info.plist takes both values from build settings, and this lane is where they are set: the
+    # version name from gradle.properties, the same zzz.version Android and desktop read, and the
+    # build number from ZZZ_VERSION_CODE, which the deploy workflow counts from the live_ios/N git
+    # tags. The numbers in project.pbxproj are placeholders that only a build run straight from
+    # Xcode ever shows.
+    gradle_properties = File.read(File.expand_path("../../gradle.properties", __dir__))
+    version_name = gradle_properties[/^zzz\.version=(.+)$/, 1].to_s.strip
+    UI.user_error!("zzz.version not found in gradle.properties") unless version_name.match?(/\A\d+\.\d+\.\d+\z/)
+    version_code = ENV["ZZZ_VERSION_CODE"].to_s.strip
+    unless version_code.match?(/\A[1-9]\d*\z/)
+      UI.user_error!(
+        "Set ZZZ_VERSION_CODE to the build number for this upload. The deploy workflow passes it; " \
+        "by hand it is one above the highest live_ios/N tag."
+      )
+    end
+
+    # -------------------------------------------------------------------------
     # Build
     # -------------------------------------------------------------------------
     # Corresponds to building the release version
@@ -39,6 +58,7 @@ platform :ios do
       project: "iosApp.xcodeproj",
       configuration: "Production Release",
       export_method: "app-store",
+      xcargs: "MARKETING_VERSION=#{version_name} CURRENT_PROJECT_VERSION=#{version_code}",
       # If you encounter export issues, uncomment and adjust:
        export_options: {
          provisioningProfiles: { 

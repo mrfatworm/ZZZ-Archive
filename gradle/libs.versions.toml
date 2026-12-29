@@ -1,6 +1,4 @@
 [versions]
-zzzVersionName = "1.8.0"
-zzzVersionCode = "16"
 zzzPackageId = "com.mrfatworm.zzzarchive"
 agp = "9.5.3"
 androidx-activityCompose = "1.13.0"

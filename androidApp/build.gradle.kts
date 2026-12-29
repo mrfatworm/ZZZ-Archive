@@ -33,8 +33,8 @@ android {
         applicationId = libs.versions.zzzPackageId.get()
         minSdk = 26
         targetSdk = 36
-        versionCode = libs.versions.zzzVersionCode.get().toInt()
-        versionName = libs.versions.zzzVersionName.get()
+        versionCode = project.extra["zzzVersionCode"] as Int
+        versionName = project.extra["zzzVersionName"] as String
     }
 
     // Only the flavor named by zzz.variant is created, so `assembleLiveRelease` exists only under

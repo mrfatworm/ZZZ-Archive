@@ -298,18 +298,96 @@ null for a missing row, a delete that matches nothing is a no-op. `iosTest` adds
 
 ## Deploy workflows
 
-All three are `workflow_dispatch` only, run against a `release/x.x.x` branch.
+All five are `workflow_dispatch` only, run against a `release/x.x.x` branch: Google Play, the
+GitHub Release APK, TestFlight, the Mac App Store and the Microsoft Store. The two desktop ones list
+the secrets they need in their header comment.
 
-The TestFlight deploy is the one workflow on a **self-hosted** runner, the maintainer's own Mac, and
-checks `MIN_XCODE_VERSION` instead of selecting an Xcode. That is safe in a public repository only
-because it is `workflow_dispatch`: a fork pull request runs the workflow file from the pull request,
-so anything triggered by `pull_request` must stay on GitHub's runners. The two Android deploys stay
-on `ubuntu-latest`, which is free here and is the only place their Docker-based signing action runs.
+### Versioning
+
+`zzz.version` in `gradle.properties` is the one version name. The root `build.gradle.kts` validates
+it and hands it to every module through `extra`, the iOS lane and `package-msix.ps1` read the same
+line, and `Info.plist` takes it from the `MARKETING_VERSION` build setting the lane passes. It is in
+`gradle.properties` rather than the version catalog because a catalog entry cannot be overridden
+with `-P`.
+
+The build number is not in the repository. `.github/actions/resolve-version-code` asks the remote
+for the highest `live_<platform>/N` tag, adds one, and the workflow passes it on
+(`-Pzzz.versionCode=N`, or `ZZZ_VERSION_CODE` for the iOS lane). The tag is pushed back only after
+the upload succeeded, so a failed run reuses its number. Counters are per platform; the two Android
+workflows share one and each take a number.
+
+`zzz.versionCode=99999` in `gradle.properties` is not a counter and is never bumped: it is only
+what a local build gets, high enough that a development build always installs over a store build.
+The cost is that a build carrying it must never be uploaded by hand, because a store would accept
+99999 and then reject every CI build after it. The counters start above 16, the last number
+assigned by hand, which is a constant in the action.
+
+Two limits follow from the stores, not from the workflows:
+
+- A macOS build number has to rise across versions, not only within one, which is why
+  `packageBuildVersion` is set at all: Compose would otherwise reuse the version name.
+- An MSIX version is `zzz.version` plus `.0`, because the Store reserves the fourth segment. The
+  Windows counter exists only to tag what was submitted, and the same `zzz.version` goes into the
+  Microsoft Store once. A hotfix needs a new version name there, where the other stores take a new
+  build number.
+
+A build run straight from Xcode shows the placeholder numbers in `project.pbxproj`; only
+`fastlane beta` sets the real ones.
+
+The four store deploys end with a Discord notification, skipped when `DISCORD_WEBHOOK_URL` is not
+set. Its release notes are the `release-notes` input, or else the commit subjects since that
+platform's previous tag with the types a user never notices filtered out
+(`.github/actions/resolve-release-notes`). That needs history, which is why those workflows check
+out with `fetch-depth: 0`; the counter itself asks the remote and does not.
+
+### Runners
+
+The TestFlight and Mac App Store deploys run on a **self-hosted** runner, the maintainer's own Mac.
+That is safe in a public repository only because they are `workflow_dispatch`: a fork pull request
+runs the workflow file from the pull request, so anything triggered by `pull_request` must stay on
+GitHub's runners. The two Android deploys stay on `ubuntu-latest`, which is free here and is the
+only place their Docker-based signing action runs, and the Microsoft Store deploy on
+`windows-latest`.
+
+TestFlight checks `MIN_XCODE_VERSION` instead of selecting an Xcode. The Mac App Store deploy has no
+such check, because it does not depend on the Xcode version: a jpackage app's main executable is the
+JDK's launcher, so the machine's SDK does not end up in the product. It does need an arm64 Mac,
+because `desktopApp/resources/macos-arm64` carries only that architecture's native library.
+
+### Desktop packaging
+
+Mac App Store: `packagePkg -PmacOsAppStoreRelease=true` signs with the two `3rd Party Mac Developer`
+certificates and embeds a provisioning profile from `desktopApp/config/macos/`. The profiles are
+gitignored and restored from a secret; the two entitlements files beside them are tracked. A profile
+expires after a year and still packages fine when expired, so the workflow checks the date before it
+builds, and compares the bundle id, version and build number of the finished app before it uploads.
+
+Microsoft Store: `desktopApp/msix/package-msix.ps1` turns the `createDistributable` app-image into
+an MSIX with `makepri` and `makeappx`, with no MSI and no MSIX Packaging Tool. The package is
+unsigned, because the Store signs what it publishes. `AppxManifest.xml` carries the identity of the
+package already in the Store, which is what makes an upload an update of it; those values are public
+in the Store catalog. Keep the script ASCII-only: Windows PowerShell 5.1, which it needs for
+`System.Drawing`, reads a BOM-less script in the ANSI codepage.
+
+The Windows deploy goes to a **package flight** by default (`target: flight`, the flight named by the
+`WINDOWS_FLIGHT_ID` repository variable), so only the test group gets the package. Once it checks
+out, the flight's package is copied into the public submission and submitted by hand in Partner
+Center; that step does not come back through the workflow, which is why the `live_windows/N` tag is
+pushed when the flight ships. A new flight's first submission has to be made by hand as well:
+`msstore publish` starts by deleting the pending submission, and a flight that has never published
+disappears with it.
+
+A submission created through the Store API must not be touched in the Partner Center dashboard, not
+even to submit it: after that the API can no longer change or commit it. Release a draft with
+`msstore submission publish <productId>`.
+
+### The self-hosted Mac
 
 The Mac keeps state between runs, and its keychain search list is shared with anything else signing
-on it. So that workflow builds a throwaway signing keychain, refuses to start while another deploy
-holds the search list, and in an `always()` step puts the list back and removes the keychain, the
-provisioning profile and `local.properties`.
+on it. So each of the two workflows builds a throwaway signing keychain, refuses to start while
+another deploy holds the search list, and in an `always()` step puts the list back and removes the
+keychain, the provisioning profiles and `local.properties`. That block is the same in both files;
+change them together.
 
 ## Conventions
 
@@ -318,10 +396,9 @@ provisioning profile and `local.properties`.
 - ktlint via kotlinter, configured in `.editorconfig`: `android_studio` style, 120-column limit,
   function signatures forced multiline at 2+ parameters, `@Composable` exempt from function naming.
   `ignoreLintFailures = false` — lint failures break the build.
-- Version catalog (`gradle/libs.versions.toml`) is the only place versions are declared;
-  `zzzVersionName` / `zzzVersionCode` there drive Android and desktop packaging. iOS does not read
-  them: `CFBundleShortVersionString` / `CFBundleVersion` in `iosApp/iosApp/Info.plist` are bumped by
-  hand in the same commit.
+- Version catalog (`gradle/libs.versions.toml`) is the only place dependency versions are
+  declared. The app's own version is `zzz.version` in `gradle.properties`, for every platform, and
+  build numbers come from git tags; see [Versioning](#versioning).
 - `main` is the development branch, `release/x.x.x` are release branches, and hotfixes pushed to
   `release/**` auto-forward-port to `main` via `.github/workflows/forward-port-hotfix.yml`.
 - **Finishing a change: squash merge straight into `main`** — one feature, one clean commit. The

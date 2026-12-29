@@ -2,8 +2,18 @@ name: Deploy to Google Play Closed Testing
 
 on:
   workflow_dispatch:
+    inputs:
+      release-notes:
+        description: "Discord 通知的版本內容（留空＝自上一個 live_android tag 以來的 git log，不含 docs / chore / ci / test / build / release）"
+        required: false
+        default: ""
 
-# 兩個 dispatch 同時跑會上傳同一個 versionCode，第二個必定被 Play 拒絕，整支序列化。
+# 上傳成功後要推 live_android/N tag。
+permissions:
+  contents: write
+
+# 兩個 dispatch 同時跑會算出同一個 versionCode（tag 計數器在打 tag 之前不互斥），第二個必定被
+# Play 拒絕，整支序列化。release-apk.yml 用同一個計數器，所以也在這個 group 裡。
 concurrency:
   group: deploy-android
 
@@ -17,6 +27,9 @@ jobs:
     steps:
       # Checkout the repository
       - uses: actions/checkout@v7
+        with:
+          # 自動產生的 release notes 要列出上一個 tag 到 HEAD 的 commit
+          fetch-depth: 0
 
       - name: set up JDK 21
         uses: actions/setup-java@v6
@@ -33,9 +46,18 @@ jobs:
       - name: Set up local.properties
         run: echo "AES_KEY=${{ secrets.AES_KEY }}" > local.properties
 
+      # versionCode 不寫在 repo 裡：取 live_android/* tag 的最大值 +1，上傳成功後再把 tag 打回去。
+      - name: Resolve version code
+        id: version
+        uses: ./.github/actions/resolve-version-code
+        with:
+          platform: android
+
       # Build the Android AAB (or APK if preferred)
       - name: Build Android AAB
-        run: ./gradlew :androidApp:bundleLiveRelease -Pzzz.variant=Live
+        env:
+          VERSION_CODE: ${{ steps.version.outputs.version_code }}
+        run: ./gradlew :androidApp:bundleLiveRelease -Pzzz.variant=Live -Pzzz.versionCode="$VERSION_CODE"
 
       # Sign KeyStore
       - name: Sign Release
@@ -57,3 +79,29 @@ jobs:
           track: internal
           whatsNewDirectory: whatsNew/
           status: completed
+
+      - name: Resolve release notes
+        id: notes
+        uses: ./.github/actions/resolve-release-notes
+        with:
+          input-notes: ${{ inputs.release-notes }}
+          previous-tag: ${{ steps.version.outputs.previous_tag }}
+
+      # 排在上傳之後：上傳失敗就不打，這個號碼留給下一輪重用。
+      # checkout 已備妥推送憑證，不需另設 remote URL。
+      - name: Tag release
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          git tag "$TAG"
+          git push origin "$TAG"
+
+      # 通知失敗不得讓已成功的 deploy 標紅：tag 已經打了，重跑會多跳一號。
+      - name: Post Discord notification
+        continue-on-error: true
+        uses: ./.github/actions/post-discord-message
+        with:
+          webhook-url: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          title: "ZZZ Archive Android 已上傳至 Google Play（internal track）"
+          environment: LIVE ${{ steps.version.outputs.version_name }} (${{ steps.version.outputs.tag }})
+          release-notes: ${{ steps.notes.outputs.value }}

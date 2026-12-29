@@ -25,8 +25,23 @@ require(zzzVariant in setOf("Dev", "Live")) {
         "Set it in gradle.properties or pass -Pzzz.variant=Live."
 }
 
+// The app version lives in gradle.properties rather than the version catalog, because a deploy
+// workflow has to override the build number from the command line (-Pzzz.versionCode=N) and a
+// catalog entry cannot be overridden that way. iOS and the MSIX packaging script read the same file.
+val zzzVersionName = providers.gradleProperty("zzz.version").orNull?.trim().orEmpty()
+require(Regex("""[1-9]\d*\.\d+\.\d+""").matches(zzzVersionName)) {
+    "zzz.version must look like 1.8.0 but was \"$zzzVersionName\". " +
+        "jpackage and the MSIX manifest both reject anything that is not three plain numbers."
+}
+val zzzVersionCode = providers.gradleProperty("zzz.versionCode").orNull?.trim()?.toIntOrNull() ?: 0
+require(zzzVersionCode > 0) {
+    "zzz.versionCode must be a positive integer. Set it in gradle.properties or pass -Pzzz.versionCode=N."
+}
+
 subprojects {
     extra["zzzVariant"] = zzzVariant
+    extra["zzzVersionName"] = zzzVersionName
+    extra["zzzVersionCode"] = zzzVersionCode
 
     // On macOS a test JVM that touches AWT/Skiko grows a Dock icon and steals the foreground.
     // UIElement turns it into a background process; AWT still works and other platforms ignore it.

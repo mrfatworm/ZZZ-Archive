@@ -25,6 +25,17 @@ dependencies {
 val zzzPackageId = libs.versions.zzzPackageId.get()
 val isLive = project.extra["zzzVariant"] == "Live"
 val desktopPackageId = if (isLive) zzzPackageId else "$zzzPackageId.dev"
+val zzzVersionName = project.extra["zzzVersionName"] as String
+val zzzVersionCode = project.extra["zzzVersionCode"] as Int
+
+// The certificate's common name without its "3rd Party Mac Developer Application: " /
+// "Developer ID Application: " prefix, which jpackage and Compose add themselves. The default is
+// the maintainer's; a fork signs with its own through -Pzzz.macSigningIdentity.
+val macSigningIdentity = providers.gradleProperty("zzz.macSigningIdentity").getOrElse("JHAN CHENG LI")
+
+// Only the Mac App Store deploy sets this. Its certificates live in a keychain the workflow builds
+// for the run; a local build leaves it unset and signs from the default keychain search list.
+val macSigningKeychain = providers.gradleProperty("zzz.macSigningKeychain").orNull
 val macExtraPlistKeys: String
     get() = """
       <key>ITSAppUsesNonExemptEncryption</key>
@@ -46,7 +57,7 @@ compose.desktop {
             }
             targetFormats(TargetFormat.Dmg, TargetFormat.Pkg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = desktopPackageId
-            packageVersion = libs.versions.zzzVersionName.get()
+            packageVersion = zzzVersionName
             description = "Zenless Zone Zero Wiki App"
             copyright = "© 2024 mrfatworm. All rights reserved."
             linux {
@@ -59,9 +70,14 @@ compose.desktop {
             macOS {
                 iconFile.set(project.file("desktopLogo/Logo.icns"))
                 bundleID = desktopPackageId
+                // CFBundleVersion. Without it Compose reuses packageVersion, and a macOS build
+                // number has to keep rising across versions, not only within one. The tag counter
+                // in the deploy workflow guarantees that; a version string does not.
+                packageBuildVersion = zzzVersionCode.toString()
                 signing {
                     sign.set(true)
-                    identity.set("JHAN CHENG LI")
+                    identity.set(macSigningIdentity)
+                    macSigningKeychain?.let { keychain.set(it) }
                 }
                 minimumSystemVersion = "12.0"
                 appStore = isAppStoreRelease

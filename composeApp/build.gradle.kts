@@ -134,7 +134,7 @@ val aesKey: String = if (localPropertiesFile.exists()) {
     "eryuQ00pQZ16die2sfaPerkoGwQVM9jXACLNAMPHM/M=" // Fake key for open-source
 }
 
-val zzzVersionName = libs.versions.zzzVersionName.get()
+val zzzVersionName = project.extra["zzzVersionName"] as String
 val isLive = project.extra["zzzVariant"] == "Live"
 
 // The ZZZ-Archive-Asset repo served through jsDelivr's GitHub CDN rather than

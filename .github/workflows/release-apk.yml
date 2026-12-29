@@ -4,12 +4,17 @@ on:
   workflow_dispatch:
     inputs:
       version_tag:
-        description: 'Version Tag (e.g. v1.2.3)'
-        required: true
+        description: 'Release tag（留空＝v 加上 gradle.properties 的 zzz.version）'
+        required: false
+        default: ''
         type: string
 
 permissions:
   contents: write
+
+# 跟 deploy-to-google-play.yml 共用 live_android/N 計數器，同時跑會算出同一個 versionCode。
+concurrency:
+  group: deploy-android
 
 jobs:
   build-and-release:
@@ -32,8 +37,25 @@ jobs:
       - name: Set up local.properties
         run: echo "AES_KEY=${{ secrets.AES_KEY }}" > local.properties
 
+      # 跟 Play 那支共用同一個計數器、各拿一號：側載的 APK 與 Play 版的 versionCode 不會撞號，
+      # 兩邊各自都只會往上走。
+      - name: Resolve version code
+        id: version
+        uses: ./.github/actions/resolve-version-code
+        with:
+          platform: android
+
+      - name: Resolve release tag
+        id: release
+        env:
+          INPUT_TAG: ${{ inputs.version_tag }}
+          VERSION_NAME: ${{ steps.version.outputs.version_name }}
+        run: echo "tag=${INPUT_TAG:-v$VERSION_NAME}" >> "$GITHUB_OUTPUT"
+
       - name: Build Android APK
-        run: ./gradlew :androidApp:assembleLiveRelease -Pzzz.variant=Live
+        env:
+          VERSION_CODE: ${{ steps.version.outputs.version_code }}
+        run: ./gradlew :androidApp:assembleLiveRelease -Pzzz.variant=Live -Pzzz.versionCode="$VERSION_CODE"
 
       - name: Sign Release
         id: sign_app
@@ -48,14 +70,25 @@ jobs:
           keyPassword: ${{ secrets.SIGNING_KEY_PASSWORD }}
 
       - name: Rename APK
-        run: mv "${{ steps.sign_app.outputs.signedReleaseFile }}" androidApp/build/outputs/apk/Live/release/ZZZ-Archive-${{ inputs.version_tag }}.apk
+        env:
+          SIGNED_APK: ${{ steps.sign_app.outputs.signedReleaseFile }}
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+        run: mv "$SIGNED_APK" "androidApp/build/outputs/apk/Live/release/ZZZ-Archive-$RELEASE_TAG.apk"
 
       - name: Create Release
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: ${{ inputs.version_tag }}
-          name: Release ${{ inputs.version_tag }}
+          tag_name: ${{ steps.release.outputs.tag }}
+          name: Release ${{ steps.release.outputs.tag }}
           body_path: docs/release_notes.txt
-          files: androidApp/build/outputs/apk/Live/release/ZZZ-Archive-${{ inputs.version_tag }}.apk
+          files: androidApp/build/outputs/apk/Live/release/ZZZ-Archive-${{ steps.release.outputs.tag }}.apk
           draft: false
           prerelease: false
+
+      # 排在 Release 之後：建 Release 失敗就不打，這個號碼留給下一輪重用。
+      - name: Tag version code
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          git tag "$TAG"
+          git push origin "$TAG"

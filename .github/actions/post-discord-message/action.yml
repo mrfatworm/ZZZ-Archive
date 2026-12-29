@@ -1,0 +1,97 @@
+name: "Post Discord Message"
+description: "Send a release notification to a Discord channel via webhook (embeds)"
+
+inputs:
+  webhook-url:
+    description: "Discord webhook URL (https://discord.com/api/webhooks/{id}/{token})；空值時略過"
+    required: false
+    default: ""
+  title:
+    description: "Embed title"
+    required: true
+  environment:
+    description: 'Formatted version label, e.g. "LIVE 1.8.0 (live_android/17)"'
+    required: false
+    default: ""
+  release-notes:
+    description: "Release notes (optional, Markdown)"
+    required: false
+    default: ""
+  release-notes-label:
+    description: "Heading shown above the release notes"
+    required: false
+    default: "版本內容"
+  color:
+    description: "Embed color as decimal integer (default: Emerald green 0x2ECC71 = 3066993)"
+    required: false
+    default: "3066993"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Send Discord notification
+      shell: bash
+      env:
+        WEBHOOK_URL: ${{ inputs.webhook-url }}
+        TITLE: ${{ inputs.title }}
+        ENVIRONMENT: ${{ inputs.environment }}
+        RELEASE_NOTES: ${{ inputs.release-notes }}
+        RELEASE_NOTES_LABEL: ${{ inputs.release-notes-label }}
+        COLOR: ${{ inputs.color }}
+      run: |
+        set -e
+
+        # 通知是選配：沒設 DISCORD_WEBHOOK_URL 的 repo（例如 fork）照樣能發佈。
+        if [ -z "$WEBHOOK_URL" ]; then
+          echo "::notice::DISCORD_WEBHOOK_URL 未設定，略過 Discord 通知"
+          exit 0
+        fi
+
+        # Discord embed description 上限 4096 字，超長（自 git log 生成的 release notes）
+        # 會整則被拒（HTTP 400）。留 buffer 給 "**label**\n" 前綴，提早截斷。
+        MAX_NOTES_LEN=3800
+        if [ "${#RELEASE_NOTES}" -gt "$MAX_NOTES_LEN" ]; then
+          RELEASE_NOTES="${RELEASE_NOTES:0:$MAX_NOTES_LEN}"$'\n...(內容過長已截斷，完整記錄請見 git log)'
+        fi
+
+        # payload 一次由 jq 組出：值走 --arg 進來，release notes 裡的換行／引號／反引號都會被
+        # 安全跳脫。空欄位不放進 embed（Discord 對空字串欄位可能回 400）。
+        #
+        # 組好寫進檔案，再以 --data-binary @file 送出：windows runner 的 Git Bash 解析到的 curl 是
+        # mingw build（ANSI argv），命令列上的 UTF-8 會被以系統 ANSI codepage 轉換，中文變 '?'。
+        # 檔案讀的是原始 bytes，沒有這層轉換。
+        PAYLOAD_FILE=$(mktemp)
+        RESPONSE_FILE=$(mktemp)
+        trap 'rm -f "$PAYLOAD_FILE" "$RESPONSE_FILE"' EXIT
+
+        jq -n \
+          --arg title "$TITLE" \
+          --arg env   "$ENVIRONMENT" \
+          --arg notes "$RELEASE_NOTES" \
+          --arg notesLabel "$RELEASE_NOTES_LABEL" \
+          --argjson color "$COLOR" \
+          '{
+            embeds: [
+              (
+                {title: $title, color: $color}
+                + (if $env   != "" then {fields: [{name: "版本", value: $env, inline: true}]} else {} end)
+                + (if $notes != "" then {description: ("**" + $notesLabel + "**\n" + $notes)} else {} end)
+              )
+            ]
+          }' > "$PAYLOAD_FILE"
+
+        # curl.exe 是原生 Windows 程式，讀不懂 mktemp 給的 POSIX 路徑（/tmp/...）。
+        PAYLOAD_PATH="$PAYLOAD_FILE"
+        if command -v cygpath >/dev/null 2>&1; then
+          PAYLOAD_PATH=$(cygpath -w "$PAYLOAD_FILE")
+        fi
+
+        # Discord webhook 成功回 204（空 body），失敗回 4xx＋JSON 錯誤，用 HTTP 狀態碼判定。
+        HTTP_CODE=$(curl -s -o "$RESPONSE_FILE" -w "%{http_code}" -X POST "$WEBHOOK_URL" \
+          -H "Content-Type: application/json" \
+          --data-binary "@$PAYLOAD_PATH")
+
+        if [ "${HTTP_CODE:0:1}" != "2" ]; then
+          echo "::error::Discord notification rejected (HTTP $HTTP_CODE): $(cat "$RESPONSE_FILE")"
+          exit 1
+        fi

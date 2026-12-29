@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  MSIX package manifest for the Microsoft Store listing of ZZZ Archive (Windows desktop).
+
+  A template: package-msix.ps1 copies it into the staging layout and replaces @VERSION@ with
+  zzz.version from gradle.properties, padded to x.y.z.0.
+
+  Identity Name / Publisher and the Application Id are those of the package already in the Store.
+  They are what makes a new upload an update of that app instead of a different one, and the
+  Application Id is part of the ID a pinned taskbar or Start tile points at. None of it is secret:
+  the Store's public catalog lists all three, and every installed copy carries this file. A fork
+  cannot ship under them, because the Store only accepts this identity from the account that owns it.
+
+  For a local sideload test the Publisher has to match the signing certificate's subject. Pass
+  -Publisher "CN=..." to package-msix.ps1 rather than editing this file.
+-->
+<Package
+    xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+    xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+    xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+    IgnorableNamespaces="uap rescap">
+
+    <Identity
+        Name="mrfatworm.ZZZArchive"
+        Publisher="CN=A342A504-DFC6-4C47-B2C3-1F1E1172E104"
+        Version="@VERSION@"
+        ProcessorArchitecture="x64" />
+
+    <Properties>
+        <DisplayName>ZZZ Archive</DisplayName>
+        <PublisherDisplayName>mrfatworm</PublisherDisplayName>
+        <Logo>Assets\StoreLogo.png</Logo>
+    </Properties>
+
+    <Dependencies>
+        <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
+    </Dependencies>
+
+    <!--
+      The languages declared here are the ones Partner Center asks for a Store listing in. The app
+      itself switches language at runtime from its own resources, so this stays at the one language
+      the listing already has; adding another means writing and maintaining another listing.
+    -->
+    <Resources>
+        <Resource Language="en-US" />
+    </Resources>
+
+    <Applications>
+        <!-- Executable is @EXECUTABLE@ because the exe is named after the Gradle package id. -->
+        <Application Id="ZZZARCHIVE" Executable="@EXECUTABLE@" EntryPoint="Windows.FullTrustApplication">
+            <!--
+              BackgroundColor is the plate Windows paints behind an icon that has no unplated
+              variant. package-msix.ps1 generates those variants and the resources.pri that makes
+              Windows find them, so the taskbar and Start menu draw the icon itself.
+            -->
+            <uap:VisualElements
+                DisplayName="ZZZ Archive"
+                Description="Zenless Zone Zero Wiki App"
+                BackgroundColor="transparent"
+                Square150x150Logo="Assets\Square150x150Logo.png"
+                Square44x44Logo="Assets\Square44x44Logo.png">
+                <uap:DefaultTile
+                    Wide310x150Logo="Assets\Wide310x150Logo.png"
+                    Square310x310Logo="Assets\Square310x310Logo.png"
+                    Square71x71Logo="Assets\Square71x71Logo.png" />
+                <uap:SplashScreen Image="Assets\SplashScreen.png" />
+            </uap:VisualElements>
+        </Application>
+    </Applications>
+
+    <Capabilities>
+        <!-- A jpackage app-image is a full-trust Win32 app. Outbound network needs no capability. -->
+        <rescap:Capability Name="runFullTrust" />
+    </Capabilities>
+</Package>

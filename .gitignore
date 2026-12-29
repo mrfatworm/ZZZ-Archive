@@ -22,10 +22,10 @@ captures
 /composeApp/Live/release/*
 /androidApp/Dev/release/*
 /androidApp/Live/release/*
+# Provisioning profiles are tied to the maintainer's certificates; the Mac App Store deploy restores
+# them from secrets. The entitlements files next to them are plain configuration and are tracked.
 /desktopApp/config/macos/embedded.provisionprofile
 /desktopApp/config/macos/runtime.provisionprofile
-/desktopApp/config/macos/entitlements.plist
-/desktopApp/config/macos/runtime-entitlements.plist
 
 # Local working notes, not for publication
 docs/temp_plan/

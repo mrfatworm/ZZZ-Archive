@@ -1,0 +1,339 @@
+name: Deploy to Microsoft Store
+
+# 手動 dispatch：Live MSIX → 上傳 Partner Center → 打 live_windows/N tag → Discord 通知。
+#
+# 需要的設定（package-only 模式只需要 AES_KEY）：
+#   secrets.AZURE_AD_TENANT_ID               Entra 租用戶 ID
+#   secrets.AZURE_AD_APPLICATION_CLIENT_ID   Entra 應用程式（用戶端）ID
+#   secrets.AZURE_AD_APPLICATION_SECRET      該應用的用戶端密碼，有到期日，到期要換
+#   secrets.SELLER_ID                        Partner Center → 帳戶設定 → 識別碼 → Seller ID
+#   secrets.AES_KEY
+#   vars.WINDOWS_FLIGHT_ID                   target=flight 時要發到哪個 package flight
+#                                            （`msstore flights list <productId>` 查得到）
+#   secrets.DISCORD_WEBHOOK_URL              選用，發佈完成的通知；沒設就略過
+# 那個 Entra 應用要在 Partner Center → 帳戶設定 → 使用者管理 → Microsoft Entra 應用程式 裡
+# 以 Manager 角色加入，否則 API 一律回未授權。
+#
+# 套件不簽章：Store 收件後以它自己的憑證重簽。manifest 的 Identity 與 Store 上那一個相同，
+# 才會被當成同一個 App 的更新（見 desktopApp/msix/AppxManifest.xml）。
+#
+# target：
+# - flight（預設）＝只發給 package flight 的測試群組，flight ID 取 repo variable WINDOWS_FLIGHT_ID。
+#   測過沒問題後，在 Partner Center 把 flight 已發佈的套件複製進正式提交、人工送審；
+#   那一步不會再經過這支 workflow。
+# - production＝直接建正式提交。
+# 兩種 target 都打 live_windows/N tag：它代表「這個 zzz.version 已經由 CI 送進 Store」，是版號防呆與
+# release notes 起點的基準，所以必須在 flight 出貨時就打。同一個 zzz.version 再 dispatch 一次
+# （例如 flight 之後想改走 target=production）會被版號防呆擋下，確定要重傳時勾 allow-version-reuse。
+#
+# ⚠️ flight 的第一筆提交一定要人工做：msstore publish 起手是「刪掉既有的 pending 提交再建新的」，
+# 而從未發佈過的 flight 沒了 pending 提交就會連 flight 一起消失。新建 flight 後先用 package-only
+# 拿到 MSIX，在 Partner Center 上傳進那筆自動產生的提交並送審，等它上架之後 CI 才接得上。
+#
+# submission：
+# - draft（預設）＝套件上傳完停在草稿，等人工放行。flight 出貨會自動升成 certification
+#   （理由見 Resolve dispatch mode）。
+# - certification＝直接送認證。
+# - package-only＝只打包，MSIX 留成 workflow artifact，不碰 Store、不打 tag。
+#
+# ⚠️ draft 給的是「時機」的人工閘門，不是「內容」的人工檢查：提交 API 要 commit 過 Store 才會
+# 解開上傳的 zip 收下套件，而草稿正是跳過 commit，所以草稿期間 Partner Center 畫的仍是上一版的
+# 套件清單，看不到這次要換上去的那顆。
+# ⚠️ 草稿放行要走 API：`msstore submission publish <productId>`。不要按後台的「提交至 Microsoft
+# Store」，連修改都不要：API 建立的提交一旦在後台動過，就再也不能用 API 變更或送出，只能刪掉重跑。
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "flight＝只發給 package flight 的測試群組（ID 取 vars.WINDOWS_FLIGHT_ID，自動送認證）；production＝建正式提交"
+        type: choice
+        options:
+          - flight
+          - production
+        default: flight
+      submission:
+        description: "draft＝停在草稿等人工放行（flight 出貨會自動升為 certification）；certification＝直接送認證；package-only＝只打包並留下 MSIX 供下載"
+        type: choice
+        options:
+          - draft
+          - certification
+          - package-only
+        default: draft
+      release-notes:
+        description: "Discord 通知的版本內容（留空＝自上一個 live_windows tag 以來的 git log，不含 docs / chore / ci / test / build / release）"
+        required: false
+        default: ""
+      allow-version-reuse:
+        description: "允許沿用上次已送出的 zzz.version（送審被退、套件已從提交移除後同版號重傳時才勾）"
+        type: boolean
+        required: false
+        default: false
+
+# 送出後要推 live_windows/N tag。
+permissions:
+  contents: write
+
+# 兩個 dispatch 同時跑會算出同一個計數（tag 計數器在打 tag 之前不互斥），也會搶同一筆提交。
+concurrency:
+  group: deploy-windows
+
+env:
+  # Store 上的產品 ID，就是公開商店網址裡的那一段。
+  STORE_PRODUCT_ID: 9P5H3CCMZL9Z
+  # gradle.properties 的 8G 是替 iOS framework link 留的，桌面打包用不到。daemon=false：用完即走。
+  GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4G -Dorg.gradle.daemon=false"
+
+defaults:
+  run:
+    # pwsh 7，不是 Windows PowerShell 5.1：Actions 把每個 run: 寫成「UTF-8 無 BOM」的 .ps1，
+    # 5.1 會改用系統 ANSI codepage 解讀它，這個檔裡的中文訊息會變亂碼，甚至讓整段 script
+    # parse error。需要 System.Drawing 的 package-msix.ps1 另外以 powershell.exe 顯式退回 5.1。
+    # gradle 一律走 gradlew.bat：PowerShell 不吃無副檔名的 sh 腳本。
+    shell: pwsh
+
+jobs:
+  deploy-windows:
+    # GitHub 的 runner 映像已含 Windows SDK（makeappx／makepri）與 Android SDK。
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # 版號防呆要讀上一個 tag 當時的 gradle.properties，release notes 要列出它到 HEAD 的 commit
+          fetch-depth: 0
+
+      # 只檢查「有沒有值」，省下一次白打的 API 往返；值對不對由下面的 Verify Store API access
+      # 實際打一次 API 驗。
+      - name: Check configuration
+        env:
+          SUBMISSION: ${{ inputs.submission }}
+          AES_KEY: ${{ secrets.AES_KEY }}
+          TENANT_ID: ${{ secrets.AZURE_AD_TENANT_ID }}
+          CLIENT_ID: ${{ secrets.AZURE_AD_APPLICATION_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.AZURE_AD_APPLICATION_SECRET }}
+          SELLER_ID: ${{ secrets.SELLER_ID }}
+        run: |
+          $missing = @()
+          if (-not $env:AES_KEY) { $missing += 'AES_KEY' }
+          if ($env:SUBMISSION -ne 'package-only') {
+            if (-not $env:TENANT_ID)     { $missing += 'AZURE_AD_TENANT_ID' }
+            if (-not $env:CLIENT_ID)     { $missing += 'AZURE_AD_APPLICATION_CLIENT_ID' }
+            if (-not $env:CLIENT_SECRET) { $missing += 'AZURE_AD_APPLICATION_SECRET' }
+            if (-not $env:SELLER_ID)     { $missing += 'SELLER_ID' }
+          }
+          if ($missing) {
+            Write-Host "::error::缺少 secrets：$($missing -join '、')"
+            exit 1
+          }
+
+      # flight id：variable 很容易帶到貼上時的尾隨空白，而 GitHub 的 if: 沒有 trim。不正規化的話
+      # 「只有空白」會被當成有值，卻在上傳時才以無效的 flight 失敗。target=flight 卻取不到 ID 時
+      # 直接中止，不退回正式提交。
+      #
+      # submission：flight 出貨一律升成 certification。draft 對 flight 沒有價值：草稿看不到這次要
+      # 換上去的套件（見檔頭），放行還得另外打一次 API；而 flight 只發給測試群組，本來就沒有
+      # 「送出前再想一下」的必要。正式提交維持 dispatch 選的值。
+      - name: Resolve dispatch mode
+        id: mode
+        env:
+          TARGET: ${{ inputs.target }}
+          RAW_FLIGHT_ID: ${{ vars.WINDOWS_FLIGHT_ID }}
+          SUBMISSION: ${{ inputs.submission }}
+        run: |
+          $submission = $env:SUBMISSION
+          $id = ''
+          if ($env:TARGET -eq 'flight' -and $submission -ne 'package-only') {
+            $id = "$env:RAW_FLIGHT_ID".Trim()
+            if (-not $id) {
+              Write-Host "::error::target=flight 但 repo variable WINDOWS_FLIGHT_ID 未設定。"
+              exit 1
+            }
+          }
+          if ($id -and $submission -eq 'draft') {
+            $submission = 'certification'
+            Write-Host "::notice::flight 出貨不支援 draft（草稿看不到新套件、放行要另外打 API），已升為 certification。"
+          }
+          # GITHUB_OUTPUT 用 AppendAllText 明寫「UTF-8 無 BOM」：runner 解析不到帶 BOM 的第一個 key。
+          [System.IO.File]::AppendAllText(
+            $env:GITHUB_OUTPUT, "id=$id`nsubmission=$submission`n", (New-Object System.Text.UTF8Encoding($false)))
+
+      - name: Set up Microsoft Store CLI
+        if: inputs.submission != 'package-only'
+        uses: microsoft/microsoft-store-apppublisher@cc9910a8d59f2eb55cbb83df0a3800cf3b5300e0 # v1.4
+
+      # secret 一律走 env 再引用，不用 ${{ }} 直接插值進 script：值含特殊字元會被 shell 展開。
+      - name: Configure Microsoft Store CLI
+        if: inputs.submission != 'package-only'
+        env:
+          TENANT_ID: ${{ secrets.AZURE_AD_TENANT_ID }}
+          SELLER_ID: ${{ secrets.SELLER_ID }}
+          CLIENT_ID: ${{ secrets.AZURE_AD_APPLICATION_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.AZURE_AD_APPLICATION_SECRET }}
+        run: |
+          msstore reconfigure --tenantId $env:TENANT_ID --sellerId $env:SELLER_ID --clientId $env:CLIENT_ID --clientSecret $env:CLIENT_SECRET
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::msstore reconfigure 失敗（exit $LASTEXITCODE）：四個 Store secret 的值本身有問題（格式錯、貼到多餘空白、用戶端密碼過期）。"
+            exit $LASTEXITCODE
+          }
+
+      # 憑證「有值」不等於「用得動」：租用戶沒關聯、Entra 應用不是 Manager 角色、用戶端密碼過期，
+      # 都得真的打一次 API 才看得出來。擺在打包前，這類錯誤一分鐘內就炸，不用先 build 完才被退。
+      - name: Verify Store API access
+        if: inputs.submission != 'package-only'
+        run: |
+          msstore apps get $env:STORE_PRODUCT_ID
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::msstore 讀不到 $($env:STORE_PRODUCT_ID)（exit $LASTEXITCODE）。依序確認：Partner Center 已關聯 Entra 租用戶／該 Entra 應用在使用者管理裡是 Manager 角色／用戶端密碼未過期。"
+            exit $LASTEXITCODE
+          }
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'zulu'
+          java-version: '21'
+          cache: gradle
+
+      # settings.gradle.kts 帶 androidApp，任何 gradle 呼叫都會設定 Android plugin，需要 sdk.dir。
+      # Java 的 Properties 讀的是位元組流：BOM 會黏進第一個 key，所以用 ascii 寫、路徑用正斜線。
+      - name: Set up local.properties
+        env:
+          AES_KEY: ${{ secrets.AES_KEY }}
+        run: |
+          $sdk = if ($env:ANDROID_HOME) { $env:ANDROID_HOME } else { $env:ANDROID_SDK_ROOT }
+          if (-not $sdk) { Write-Host '::error::runner 沒有 ANDROID_HOME／ANDROID_SDK_ROOT'; exit 1 }
+          Set-Content -Path local.properties -Encoding ascii -Value @(
+            "sdk.dir=$($sdk -replace '\\', '/')",
+            "AES_KEY=$($env:AES_KEY)"
+          )
+
+      # 這個計數進不了 Windows 的版本號（MSIX 的第 4 段 Store 保留、必須是 0，版本只能來自
+      # zzz.version）。取它是為了 tag：live_windows/N 代表「這個 zzz.version 已經由 CI 送進 Store」，
+      # 下一步的版號檢查靠它。
+      - name: Resolve version code
+        id: version
+        uses: ./.github/actions/resolve-version-code
+        with:
+          platform: windows
+
+      # 同一個 zzz.version 只送得進 Store 一次。沒有這道檢查，就要等打包、上傳都跑完，
+      # 才被 Partner Center 以「版本必須高於前一版」退回。
+      # 第一次由 CI 發佈時還沒有 tag 可比，那一次靠 Partner Center 自己擋。
+      - name: Guard against a reused version
+        if: inputs.submission != 'package-only'
+        env:
+          PREVIOUS_TAG: ${{ steps.version.outputs.previous_tag }}
+          CURRENT: ${{ steps.version.outputs.version_name }}
+          ALLOW_REUSE: ${{ inputs.allow-version-reuse }}
+        run: |
+          # allow-version-reuse 是這道檢查唯一的逃生門，其餘每條路徑都是驗不了就停。
+          if ($env:ALLOW_REUSE -eq 'true') {
+            Write-Host "::warning::已勾 allow-version-reuse，略過版號檢查。"
+            exit 0
+          }
+          if (-not $env:PREVIOUS_TAG) {
+            Write-Host "還沒有 live_windows tag（第一次由 CI 發佈），跳過版號檢查。目前 zzz.version=$($env:CURRENT)"
+            exit 0
+          }
+
+          $previousProps = git show "$($env:PREVIOUS_TAG):gradle.properties"
+          $line = $previousProps | Where-Object { $_ -match '^\s*zzz\.version\s*=' } | Select-Object -First 1
+          if ($LASTEXITCODE -ne 0 -or -not $line) {
+            Write-Host "::error::讀不到 $($env:PREVIOUS_TAG) 當時的 zzz.version，無法確認版號有沒有變高。確認過沒問題再重跑並勾選 allow-version-reuse。"
+            exit 1
+          }
+          $previous = (($line -split '=', 2)[1].Trim() -split '\s')[0]
+          Write-Host "zzz.version：目前 $($env:CURRENT)／上次送出（$($env:PREVIOUS_TAG)）$previous"
+
+          if ([version]$env:CURRENT -gt [version]$previous) { exit 0 }
+
+          Write-Host "::error::zzz.version=$($env:CURRENT) 沒有高於上次送出的 $previous（$($env:PREVIOUS_TAG)）。同版號會被 Partner Center 退件，先在 main 把 zzz.version 往上調再切 release 分支。若是 flight 之後改走正式提交，或送審被退後的同版號重傳，重跑並勾選 allow-version-reuse。"
+          exit 1
+
+      # 腳本自己跑 :desktopApp:createDistributable -Pzzz.variant=Live、產磚圖、注入版號、makepri、
+      # makeappx pack。顯式走 powershell.exe＝Windows PowerShell 5.1：磚圖生成靠 System.Drawing，
+      # 該組件不在 pwsh 7 的執行框架內。
+      - name: Build MSIX
+        id: package
+        env:
+          VERSION_NAME: ${{ steps.version.outputs.version_name }}
+        run: |
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\desktopApp\msix\package-msix.ps1
+          if ($LASTEXITCODE -ne 0) { Write-Host "::error::package-msix.ps1 失敗（exit $LASTEXITCODE）"; exit $LASTEXITCODE }
+          $msix = Get-Item "desktopApp\build\msix\ZZZ-Archive-$($env:VERSION_NAME).0.msix" -ErrorAction SilentlyContinue
+          if (-not $msix) { Write-Host '::error::找不到 MSIX 產物'; exit 1 }
+          Write-Host "MSIX: $($msix.FullName) ($([math]::Round($msix.Length / 1MB)) MB)"
+          [System.IO.File]::AppendAllText(
+            $env:GITHUB_OUTPUT, "path=$($msix.FullName)`n", (New-Object System.Text.UTF8Encoding($false)))
+
+      # 每一輪都留一份：送審出問題時要拿當時送出去的那一顆來對，flight 的第一筆提交也要靠它
+      # 人工上傳。保留 14 天。
+      - name: Upload MSIX artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: msix-${{ steps.version.outputs.version_name }}
+          path: ${{ steps.package.outputs.path }}
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Submit to Microsoft Store
+        if: inputs.submission != 'package-only'
+        env:
+          MSIX_PATH: ${{ steps.package.outputs.path }}
+          SUBMISSION: ${{ steps.mode.outputs.submission }}
+          FLIGHT_ID: ${{ steps.mode.outputs.id }}
+        run: |
+          # -nc（noCommit）＝套件上傳但不 commit，提交停在草稿等人工放行（放行方式見檔頭）。
+          $cliArgs = @('publish', $env:MSIX_PATH, '-id', $env:STORE_PRODUCT_ID)
+          if ($env:FLIGHT_ID) { $cliArgs += @('-f', $env:FLIGHT_ID) }
+          if ($env:SUBMISSION -ne 'certification') { $cliArgs += '-nc' }
+          msstore @cliArgs
+          if ($LASTEXITCODE -ne 0) {
+            # 最常見的死因是上面印出的「Ingestion API can only update, delete, and commit submissions
+            # that are created through the API」：Partner Center 裡有一筆在後台建立的進行中提交，
+            # API 連刪它都不允許。
+            Write-Host "::error::msstore publish 失敗（exit $LASTEXITCODE）。若上方訊息是「Ingestion API can only update…created through the API」，代表 Partner Center 有一筆後台建立的進行中提交：到該 App 的總覽頁把它捨棄（已上架的那筆不受影響）再重跑。"
+            exit $LASTEXITCODE
+          }
+
+      - name: Resolve release notes
+        id: notes
+        uses: ./.github/actions/resolve-release-notes
+        with:
+          input-notes: ${{ inputs.release-notes }}
+          previous-tag: ${{ steps.version.outputs.previous_tag }}
+
+      - name: Compose version label
+        id: label
+        env:
+          VERSION_NAME: ${{ steps.version.outputs.version_name }}
+          TAG: ${{ steps.version.outputs.tag }}
+          FLIGHT_ID: ${{ steps.mode.outputs.id }}
+          SUBMISSION: ${{ steps.mode.outputs.submission }}
+        run: |
+          $label =
+            if ($env:SUBMISSION -eq 'package-only') { "PACKAGE-ONLY $($env:VERSION_NAME)" }
+            elseif ($env:FLIGHT_ID) { "FLIGHT $($env:VERSION_NAME) ($($env:TAG), flight $($env:FLIGHT_ID))" }
+            else { "LIVE $($env:VERSION_NAME) ($($env:TAG))" }
+          [System.IO.File]::AppendAllText(
+            $env:GITHUB_OUTPUT, "value=$label`n", (New-Object System.Text.UTF8Encoding($false)))
+
+      # flight 與正式提交都打（見檔頭）；package-only 沒有送進 Store，不打。
+      # checkout 已備妥推送憑證，不需另設 remote URL。
+      - name: Tag release
+        if: inputs.submission != 'package-only'
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          git tag $env:TAG
+          git push origin $env:TAG
+
+      # 通知失敗不得讓已成功的 deploy 標紅：tag 已經打了，重跑會多跳一號。
+      - name: Post Discord notification
+        continue-on-error: true
+        uses: ./.github/actions/post-discord-message
+        with:
+          webhook-url: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          title: "${{ steps.mode.outputs.submission == 'package-only' && 'ZZZ Archive Windows MSIX 已打包（未提交，見 artifact）' || format('ZZZ Archive Windows 已上傳至 Microsoft Store（{0}）', steps.mode.outputs.submission) }}"
+          environment: ${{ steps.label.outputs.value }}
+          release-notes: ${{ steps.notes.outputs.value }}

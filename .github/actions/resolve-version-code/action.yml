@@ -1,0 +1,83 @@
+name: "Resolve Version Code"
+description: >
+  git tag 計數器：取遠端 live_<platform>/* tag 的最大值 +1，當作這次發佈的 build number
+  （Android versionCode、iOS／macOS CFBundleVersion）。狀態只存在 git tag，沒有外部資料庫；
+  上傳成功後由呼叫端打回 `tag` 輸出的那個 tag，才算用掉這個號碼。上傳失敗就不打，下一輪重用同一號。
+
+inputs:
+  platform:
+    description: "android / ios / macos / windows"
+    required: true
+
+outputs:
+  version_code:
+    description: "這次發佈要用的 build number"
+    value: ${{ steps.compute.outputs.version_code }}
+  version_name:
+    description: "gradle.properties 的 zzz.version"
+    value: ${{ steps.compute.outputs.version_name }}
+  tag:
+    description: "上傳成功後要打的 tag，例如 live_android/17"
+    value: ${{ steps.compute.outputs.tag }}
+  previous_tag:
+    description: "這個平台上一次發佈的 tag；還沒有任何一筆時是空字串"
+    value: ${{ steps.compute.outputs.previous_tag }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Compute next version code
+      id: compute
+      shell: bash
+      # input 走 env 再引用，不用 ${{ }} 直接插值進 script：值含 shell 特殊字元會被展開，
+      # 下面的白名單是在插值之後才執行的，擋不住。
+      env:
+        PLATFORM: ${{ inputs.platform }}
+      run: |
+        set -euo pipefail
+
+        # 打錯平台不會報錯，只會默默從頭起跳，先擋掉。
+        case "$PLATFORM" in
+          android|ios|macos|windows) ;;
+          *) echo "::error::platform 只接受 android|ios|macos|windows（收到 ${PLATFORM}）"; exit 1 ;;
+        esac
+
+        # 計數器啟用前人工用過的最後一號（1.8.0 的 16）。tag 還沒追上它之前以它為準，否則第一次
+        # 發佈會從 1 起跳，被商店以「低於現有版本」退回。這是歷史事實，不會再變，不要跟著版本調整。
+        FLOOR=16
+
+        # Windows runner 的 checkout 是 CRLF，行尾的 \r 要先拿掉。
+        VERSION_NAME=$(sed -n 's/^zzz\.version=//p' gradle.properties | head -n 1 | tr -d '\r[:space:]')
+        if [ -z "$VERSION_NAME" ]; then
+          echo "::error::gradle.properties 找不到 zzz.version"
+          exit 1
+        fi
+
+        # 直接問遠端，不看本機的 tag：checkout 預設只抓一個 commit、不帶 tag，
+        # 而 self-hosted runner 的工作目錄又可能留著遠端已經刪掉的舊 tag。
+        # --refs 濾掉 annotated tag 的 ^{} 那一行。讀不到遠端要直接失敗，不能當成「沒有 tag」從頭起跳。
+        SCOPE="live_${PLATFORM}"
+        REMOTE_TAGS=$(git ls-remote --tags --refs origin "refs/tags/${SCOPE}/*")
+        LATEST=$(
+          printf '%s\n' "$REMOTE_TAGS" \
+            | sed -n "s|^.*refs/tags/${SCOPE}/\([0-9][0-9]*\)\$|\1|p" \
+            | sort -n \
+            | tail -n 1
+        )
+
+        if [ -z "$LATEST" ]; then
+          PREVIOUS_TAG=""
+          BASE="$FLOOR"
+        else
+          PREVIOUS_TAG="${SCOPE}/${LATEST}"
+          if [ "$LATEST" -gt "$FLOOR" ]; then BASE="$LATEST"; else BASE="$FLOOR"; fi
+        fi
+        NEXT=$((BASE + 1))
+
+        {
+          echo "version_code=${NEXT}"
+          echo "version_name=${VERSION_NAME}"
+          echo "tag=${SCOPE}/${NEXT}"
+          echo "previous_tag=${PREVIOUS_TAG}"
+        } >> "$GITHUB_OUTPUT"
+        echo "zzz.version ${VERSION_NAME}, build ${NEXT} (tag ${SCOPE}/${NEXT}, previous ${PREVIOUS_TAG:-none})"

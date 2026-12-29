@@ -1,0 +1,60 @@
+name: "Resolve Release Notes"
+description: >
+  決定 Discord 通知的「版本內容」：dispatch input 有填就照用，留空時自上一個同平台 tag 到 HEAD 的
+  commit subject 生成，並濾掉使用者感受不到的類型（docs / chore / ci / test / build / release）。
+  發佈 workflow 共用，濾除清單只在這裡維護。checkout 必須 fetch-depth: 0，否則沒有歷史可列。
+
+inputs:
+  input-notes:
+    description: "dispatch 填的版本內容；留空＝自 git log 生成"
+    required: false
+    default: ""
+  previous-tag:
+    description: "上一個同平台 tag（resolve-version-code 的 previous_tag）；空值時取最近 20 筆"
+    required: false
+    default: ""
+
+outputs:
+  value:
+    description: "Release notes（Markdown 條列；全部被濾掉時為空字串）"
+    value: ${{ steps.resolve.outputs.value }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Resolve release notes
+      id: resolve
+      shell: bash
+      # inputs 走 env 再引用，不用 ${{ }} 直接插值進 script：值含 shell 特殊字元會被展開。
+      env:
+        INPUT_NOTES: ${{ inputs.input-notes }}
+        PREVIOUS_TAG: ${{ inputs.previous-tag }}
+      run: |
+        set -euo pipefail
+
+        if [ -n "$INPUT_NOTES" ]; then
+          NOTES="$INPUT_NOTES"
+        else
+          # tag 在遠端有、本機卻沒有（checkout 不是 fetch-depth: 0）時，退回最近 20 筆，
+          # 不要讓已經上傳成功的 deploy 死在通知這一步。
+          if [ -n "$PREVIOUS_TAG" ] && git rev-parse -q --verify "refs/tags/${PREVIOUS_TAG}" > /dev/null; then
+            RANGE=("${PREVIOUS_TAG}..HEAD")
+          else
+            RANGE=(-20)
+          fi
+          # 全部被濾掉時 grep 回 1，pipefail 會讓整步驟死掉。空結果是合法結果，吞掉退出碼。
+          NOTES=$(
+            git log --pretty=format:'%s' "${RANGE[@]}" \
+              | { grep -vE '^(docs|chore|ci|test|build|release)(\([^)]*\))?!?:' || true; } \
+              | sed 's/^/- /'
+          )
+        fi
+
+        # 分隔符用隨機值：NOTES 內容來自 input／commit subject，固定的 EOF 會被同名行截斷。
+        # uuidgen 在 windows runner 的 Git Bash 不一定有，改用 bash 內建的 $RANDOM。
+        D="NOTES_${RANDOM}${RANDOM}${RANDOM}"
+        {
+          echo "value<<$D"
+          echo "$NOTES"
+          echo "$D"
+        } >> "$GITHUB_OUTPUT"
