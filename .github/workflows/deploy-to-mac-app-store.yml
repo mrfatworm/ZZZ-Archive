@@ -50,7 +50,7 @@ env:
 
 jobs:
   deploy-macos:
-    # desktopApp/resources/macos-arm64 只帶 arm64 的 native library，產物也只出 arm64。
+    # 打包只從 jar 取出 arm64 的 native library（macAppStoreResources），產物也只出 arm64。
     # Apple 允許只出 Apple silicon 的條件是 minimumSystemVersion 12.0 以上，build.gradle.kts 已經是。
     runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 60
@@ -290,6 +290,19 @@ jobs:
           check CFBundleIdentifier "$BUNDLE_ID"
           check CFBundleShortVersionString "$VERSION_NAME"
           check CFBundleVersion "$VERSION_CODE"
+
+          # 沙盒裡的 App 要從自己裡面載入 JNA 與 SQLite 的 native library。少了它，或它沒有用 App 的
+          # 憑證簽章，函式庫會改解壓到暫存檔，Gatekeeper 會擋下它並對使用者跳出惡意軟體警告。
+          CONTENTS=$(dirname "$PLIST")
+          APP_TEAM=$(codesign -dv "$(dirname "$CONTENTS")" 2>&1 | sed -n 's/^TeamIdentifier=//p')
+          for LIB in libjnidispatch.dylib libsqliteJni.dylib; do
+            LIB_TEAM=$( (codesign -dv "$CONTENTS/app/resources/$LIB" 2>&1 || true) | sed -n 's/^TeamIdentifier=//p')
+            if [ -z "$APP_TEAM" ] || [ "$LIB_TEAM" != "$APP_TEAM" ]; then
+              echo "::error::$LIB 不在 App 的 resources 裡，或沒有用 App 的憑證簽章（Team：${LIB_TEAM:-讀不到}，App：${APP_TEAM:-讀不到}）"
+              exit 1
+            fi
+            echo "$LIB 已用 Team $APP_TEAM 簽章"
+          done
 
           PKG=$(ls desktopApp/build/compose/binaries/main/pkg/*.pkg)
           pkgutil --check-signature "$PKG"

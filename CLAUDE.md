@@ -352,7 +352,7 @@ only place their Docker-based signing action runs, and the Microsoft Store deplo
 TestFlight checks `MIN_XCODE_VERSION` instead of selecting an Xcode. The Mac App Store deploy has no
 such check, because it does not depend on the Xcode version: a jpackage app's main executable is the
 JDK's launcher, so the machine's SDK does not end up in the product. It does need an arm64 Mac,
-because `desktopApp/resources/macos-arm64` carries only that architecture's native library.
+because the build takes only that architecture's native libraries out of their jars.
 
 ### Desktop packaging
 
@@ -367,6 +367,15 @@ Compose builds that `.pkg` in two jpackage runs and passes `--resource-dir` only
 own minimum system version, 10.11, beside the app's 12.0, and App Store Connect rejects an upload
 whose two values differ (90264) after packaging and signing have both succeeded. The workflow
 compares them before it uploads.
+
+A sandboxed app cannot load a native library it unpacked itself: the copy is quarantined, Gatekeeper
+refuses it, and the user gets a malware warning about a `jna….tmp` file. So the Mac App Store build
+ships SQLite's and JNA's inside the app, where they are signed with it, and
+`configureSandboxedNativeLibraries` in `Main.kt` points each library there. Both are extracted from
+their jars at build time (`macAppStoreResources`) rather than committed, so each matches the classes
+that load it: a committed copy goes stale at the next dependency bump, and JNA rejects a native
+library of another version than its jar. A dependency that brings its own native library needs the
+same treatment, and the workflow checks both signatures before it uploads.
 
 Microsoft Store: `desktopApp/msix/package-msix.ps1` turns the `createDistributable` app-image into
 an MSIX with `makepri` and `makeappx`, with no MSI and no MSIX Packaging Tool. The package is

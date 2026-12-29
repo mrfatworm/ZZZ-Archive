@@ -25,7 +25,7 @@ import zzzarchive.composeapp.generated.resources.img_logo
 import zzzarchive.composeapp.generated.resources.redeem_notification_title
 
 fun main() {
-    configureSQLiteDriver()
+    configureSandboxedNativeLibraries()
     setupWindowDecorations()
     initKoin()
     application {
@@ -75,10 +75,24 @@ private fun ApplicationScope.RedeemCodeNotifications() {
     }
 }
 
-fun configureSQLiteDriver() {
+/**
+ * Points SQLite and JNA at the native libraries shipped inside the app when it runs sandboxed, as
+ * the Mac App Store build does.
+ *
+ * Left alone, each unpacks its native half to a temporary file and loads that. A sandboxed app's
+ * own files are quarantined, so Gatekeeper refuses the copy and shows the user a malware warning
+ * about a "jna….tmp" file. The ones in the resources directory are signed with the app; the build
+ * puts them there (`macAppStoreResources` in desktopApp/build.gradle.kts).
+ *
+ * `jna.noclasspath` keeps JNA from unpacking after all if its library is ever missing: KSafe then
+ * falls back to its software vault quietly, which is better than the warning.
+ */
+fun configureSandboxedNativeLibraries() {
     val isSandboxed = System.getenv("APP_SANDBOX_CONTAINER_ID") != null
     if (isSandboxed) {
         val resourcesPath = System.getProperty("compose.application.resources.dir")
         System.setProperty("androidx.sqlite.driver.bundled.path", resourcesPath)
+        System.setProperty("jna.boot.library.path", resourcesPath)
+        System.setProperty("jna.noclasspath", "true")
     }
 }

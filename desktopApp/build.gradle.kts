@@ -43,6 +43,49 @@ val macExtraPlistKeys: String
       <false/>
     """.trimIndent()
 
+// The native libraries a sandboxed build loads from inside the app, where they are signed with it.
+// A library normally unpacks its native half to a temporary file first, and a sandboxed app's own
+// files are quarantined: Gatekeeper refuses to load that copy and tells the user it could not check
+// "jna….tmp" for malware. `configureSandboxedNativeLibraries` in Main.kt points each library here.
+//
+// Each is taken from its jar on the classpath, so it is always the version the classes beside it
+// were built for: a copy kept in the repository goes stale at the next dependency bump, and JNA
+// refuses a native library of another version than its jar. SQLite's is Room's; JNA's is what KSafe
+// reaches the Keychain through. Only arm64 is taken, which is all the Mac App Store build ships.
+//
+// JNA's is renamed to .dylib, which JNA looks for as well: packaging signs a .dylib in this
+// directory and leaves a .jnilib with the ad-hoc signature it came with.
+fun nativeLibraryJar(
+    group: String,
+    module: String,
+) = configurations.runtimeClasspath.map { classpath ->
+    classpath.incoming
+        .artifactView {
+            componentFilter { it is ModuleComponentIdentifier && it.group == group && it.module == module }
+        }.files
+        .map { zipTree(it) }
+}
+val macAppStoreResources = tasks.register<Sync>("macAppStoreResources") {
+    // Path inside the jar to the file name the app loads.
+    val libraries = mapOf(
+        "natives/osx_arm64/libsqliteJni.dylib" to "libsqliteJni.dylib",
+        "com/sun/jna/darwin-aarch64/libjnidispatch.jnilib" to "libjnidispatch.dylib",
+    )
+    // Gradle does not see what an eachFile block does, so without this a changed name leaves the
+    // task up to date.
+    inputs.property("libraries", libraries)
+    val jars = listOf(
+        nativeLibraryJar("androidx.sqlite", "sqlite-bundled-jvm"),
+        nativeLibraryJar("net.java.dev.jna", "jna"),
+    )
+    from(jars) {
+        include(libraries.keys)
+        eachFile { path = "macos-arm64/${libraries.getValue(path)}" }
+        includeEmptyDirs = false
+    }
+    into(layout.buildDirectory.dir("macAppStoreResources"))
+}
+
 compose.desktop {
     application {
         mainClass = "MainKt"
@@ -54,7 +97,7 @@ compose.desktop {
             // distributables; without it the JVM key vault falls back to the software vault.
             modules("jdk.unsupported", "java.management")
             if (isAppStoreRelease) {
-                appResourcesRootDir.set(project.layout.projectDirectory.dir("resources"))
+                appResourcesRootDir.set(layout.dir(macAppStoreResources.map { it.destinationDir }))
             }
             targetFormats(TargetFormat.Dmg, TargetFormat.Pkg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = desktopPackageId
