@@ -1,4 +1,5 @@
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
+import org.jetbrains.compose.desktop.application.tasks.AbstractJPackageTask
 
 plugins {
     alias(libs.plugins.kotlinJvm)
@@ -94,5 +95,20 @@ compose.desktop {
                 }
             }
         }
+    }
+}
+
+// Compose builds a macOS installer in two jpackage runs and hands --resource-dir only to the first,
+// the one that makes the app image. The second, which wraps it in the .pkg, then never sees the
+// product-def.plist Compose wrote from minimumSystemVersion and falls back to jpackage's own, whose
+// minimum is 10.11. App Store Connect rejects that upload (90264): the lowest minimum system
+// version in the .pkg has to equal LSMinimumSystemVersion. The directory is the plugin's own
+// `jpackageResources`, which it does not expose.
+tasks.withType<AbstractJPackageTask>().configureEach {
+    if (targetFormat == TargetFormat.Pkg) {
+        freeArgs.addAll(
+            "--resource-dir",
+            layout.buildDirectory.dir("compose/tmp/resources").get().asFile.absolutePath,
+        )
     }
 }

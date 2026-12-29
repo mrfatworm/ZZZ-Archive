@@ -293,6 +293,22 @@ jobs:
 
           PKG=$(ls desktopApp/build/compose/binaries/main/pkg/*.pkg)
           pkgutil --check-signature "$PKG"
+
+          # App Store Connect 拿 .pkg 裡最低的一筆 os-version 比對 LSMinimumSystemVersion，不相等就以
+          # 90264 退回。打包與簽章都會成功，要到上傳才失敗，所以在這裡先擋。
+          EXPANDED="$RUNNER_TEMP/zzz-archive-pkg-expanded"
+          rm -rf "$EXPANDED"
+          pkgutil --expand "$PKG" "$EXPANDED"
+          APP_MIN=$(/usr/libexec/PlistBuddy -c "Print :LSMinimumSystemVersion" "$PLIST")
+          PKG_MIN=$( (grep -o '<os-version min="[^"]*"' "$EXPANDED/Distribution" || true) \
+            | sed 's/.*min="//; s/"$//' | sort -V | head -1)
+          rm -rf "$EXPANDED"
+          if [ "$PKG_MIN" != "$APP_MIN" ]; then
+            echo "::error::.pkg 的最低系統版本是 ${PKG_MIN:-（讀不到）}，LSMinimumSystemVersion 是 $APP_MIN，App Store Connect 會以 90264 退回"
+            exit 1
+          fi
+          echo ".pkg 最低系統版本 = LSMinimumSystemVersion = $APP_MIN"
+
           echo "path=$PKG" >> "$GITHUB_OUTPUT"
 
       # altool 停用的是公證功能，上傳 App Store 仍然支援。xcodebuild 只認 xcarchive，

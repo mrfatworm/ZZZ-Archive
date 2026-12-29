@@ -362,6 +362,12 @@ gitignored and restored from a secret; the two entitlements files beside them ar
 expires after a year and still packages fine when expired, so the workflow checks the date before it
 builds, and compares the bundle id, version and build number of the finished app before it uploads.
 
+Compose builds that `.pkg` in two jpackage runs and passes `--resource-dir` only to the first, so
+`desktopApp/build.gradle.kts` adds it to the second. Without it the installer carries jpackage's
+own minimum system version, 10.11, beside the app's 12.0, and App Store Connect rejects an upload
+whose two values differ (90264) after packaging and signing have both succeeded. The workflow
+compares them before it uploads.
+
 Microsoft Store: `desktopApp/msix/package-msix.ps1` turns the `createDistributable` app-image into
 an MSIX with `makepri` and `makeappx`, with no MSI and no MSIX Packaging Tool. The package is
 unsigned, because the Store signs what it publishes. `AppxManifest.xml` carries the identity of the
