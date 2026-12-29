@@ -385,10 +385,11 @@ in the Store catalog. Keep the script ASCII-only: Windows PowerShell 5.1, which 
 `System.Drawing`, reads a BOM-less script in the ANSI codepage.
 
 The Windows deploy goes to a **package flight** by default (`target: flight`, the flight named by the
-`WINDOWS_FLIGHT_ID` repository variable), so only the test group gets the package. Once it checks
-out, the flight's package is copied into the public submission and submitted by hand in Partner
-Center; that step does not come back through the workflow, which is why the `live_windows/N` tag is
-pushed when the flight ships. A new flight's first submission has to be made by hand as well:
+`WINDOWS_FLIGHT_ID` repository variable), so only the test group gets the package. Running the
+workflow with `submission: list-flights` prints each flight's ID. Once it checks out, the flight's
+package is copied into the public submission and submitted by hand in Partner Center; that step does
+not come back through the workflow, which is why the `live_windows/N` tag is pushed when the flight
+ships. A new flight's first submission has to be made by hand as well:
 `msstore publish` starts by deleting the pending submission, and a flight that has never published
 disappears with it.
 

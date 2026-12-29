@@ -2,14 +2,14 @@ name: Deploy to Microsoft Store
 
 # 手動 dispatch：Live MSIX → 上傳 Partner Center → 打 live_windows/N tag → Discord 通知。
 #
-# 需要的設定（package-only 模式只需要 AES_KEY）：
+# 需要的設定（package-only 模式只需要 AES_KEY；list-flights 只需要 SELLER_ID 以外的三個 Store secret）：
 #   secrets.AZURE_AD_TENANT_ID               Entra 租用戶 ID
 #   secrets.AZURE_AD_APPLICATION_CLIENT_ID   Entra 應用程式（用戶端）ID
 #   secrets.AZURE_AD_APPLICATION_SECRET      該應用的用戶端密碼，有到期日，到期要換
 #   secrets.SELLER_ID                        Partner Center → 帳戶設定 → 識別碼 → Seller ID
 #   secrets.AES_KEY
 #   vars.WINDOWS_FLIGHT_ID                   target=flight 時要發到哪個 package flight
-#                                            （`msstore flights list <productId>` 查得到）
+#                                            （submission=list-flights 跑一次就列得出來）
 #   secrets.DISCORD_WEBHOOK_URL              選用，發佈完成的通知；沒設就略過
 # 那個 Entra 應用要在 Partner Center → 帳戶設定 → 使用者管理 → Microsoft Entra 應用程式 裡
 # 以 Manager 角色加入，否則 API 一律回未授權。
@@ -35,6 +35,8 @@ name: Deploy to Microsoft Store
 #   （理由見 Resolve dispatch mode）。
 # - certification＝直接送認證。
 # - package-only＝只打包，MSIX 留成 workflow artifact，不碰 Store、不打 tag。
+# - list-flights＝不打包、不提交，只列出這個 App 的 package flight 與各自的 ID。設定
+#   WINDOWS_FLIGHT_ID 時用；flight 刪掉重建後 ID 會換，那時也靠它。target 在這個模式下沒有作用。
 #
 # ⚠️ draft 給的是「時機」的人工閘門，不是「內容」的人工檢查：提交 API 要 commit 過 Store 才會
 # 解開上傳的 zip 收下套件，而草稿正是跳過 commit，所以草稿期間 Partner Center 畫的仍是上一版的
@@ -52,12 +54,13 @@ on:
           - production
         default: flight
       submission:
-        description: "draft＝停在草稿等人工放行（flight 出貨會自動升為 certification）；certification＝直接送認證；package-only＝只打包並留下 MSIX 供下載"
+        description: "draft＝停在草稿等人工放行（flight 出貨會自動升為 certification）；certification＝直接送認證；package-only＝只打包並留下 MSIX 供下載；list-flights＝只列出 package flight 的 ID"
         type: choice
         options:
           - draft
           - certification
           - package-only
+          - list-flights
         default: draft
       release-notes:
         description: "Discord 通知的版本內容（留空＝自上一個 live_windows tag 以來的 git log，不含 docs / chore / ci / test / build / release）"
@@ -74,8 +77,10 @@ permissions:
   contents: write
 
 # 兩個 dispatch 同時跑會算出同一個計數（tag 計數器在打 tag 之前不互斥），也會搶同一筆提交。
+# list-flights 只讀不寫，自成一組：同一組裡新排入的執行會取代原本排隊中的那一筆，
+# 不該讓一次查詢擠掉等著跑的部署。
 concurrency:
-  group: deploy-windows
+  group: ${{ inputs.submission == 'list-flights' && 'windows-list-flights' || 'deploy-windows' }}
 
 env:
   # Store 上的產品 ID，就是公開商店網址裡的那一段。
@@ -92,7 +97,72 @@ defaults:
     shell: pwsh
 
 jobs:
+  # 直接打提交 API，不用 `msstore flights list`：CLI 把結果畫成七欄的表格，輸出不是終端機時
+  # 欄寬不夠，一個 ID 會被折成好幾行。這裡每個 flight 印成一行。
+  # 不需要 checkout，也不需要 repo 的任何權限。
+  list-flights:
+    if: inputs.submission == 'list-flights'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: List package flights
+        env:
+          TENANT_ID: ${{ secrets.AZURE_AD_TENANT_ID }}
+          CLIENT_ID: ${{ secrets.AZURE_AD_APPLICATION_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.AZURE_AD_APPLICATION_SECRET }}
+        run: |
+          $missing = @()
+          if (-not $env:TENANT_ID)     { $missing += 'AZURE_AD_TENANT_ID' }
+          if (-not $env:CLIENT_ID)     { $missing += 'AZURE_AD_APPLICATION_CLIENT_ID' }
+          if (-not $env:CLIENT_SECRET) { $missing += 'AZURE_AD_APPLICATION_SECRET' }
+          if ($missing) {
+            Write-Host "::error::缺少 secrets：$($missing -join '、')"
+            exit 1
+          }
+
+          try {
+            $token = (Invoke-RestMethod -Method Post `
+              -Uri "https://login.microsoftonline.com/$($env:TENANT_ID)/oauth2/token" `
+              -Body @{
+                grant_type    = 'client_credentials'
+                client_id     = $env:CLIENT_ID
+                client_secret = $env:CLIENT_SECRET
+                resource      = 'https://manage.devcenter.microsoft.com'
+              }).access_token
+          } catch {
+            Write-Host "::error::向 Entra 取 token 失敗：租用戶 ID、用戶端 ID 或用戶端密碼有誤，或密碼已過期。$($_.Exception.Message)"
+            exit 1
+          }
+
+          # 清單是分頁的：@nextLink 是接在 $api 後面的相對路徑，沒有下一頁時不存在。
+          $api = 'https://manage.devcenter.microsoft.com/v1.0/my/'
+          $next = "applications/$($env:STORE_PRODUCT_ID)/listflights"
+          $flights = @()
+          try {
+            for ($page = 0; $next -and $page -lt 20; $page++) {
+              $response = Invoke-RestMethod -Uri "$api$($next.TrimStart('/'))" -Headers @{ Authorization = "Bearer $token" }
+              if ($response.value) { $flights += $response.value }
+              $next = $response.'@nextLink'
+            }
+          } catch {
+            Write-Host "::error::提交 API 沒有回應 flight 清單。最常見的原因是該 Entra 應用沒有在 Partner Center 的使用者管理裡以 Manager 角色加入。$($_.Exception.Message)"
+            exit 1
+          }
+
+          if (-not $flights) {
+            Write-Host "::error::$($env:STORE_PRODUCT_ID) 沒有任何 package flight。"
+            exit 1
+          }
+          # 從未發佈過的 flight 還不能交給 CI（見檔頭）。
+          foreach ($flight in $flights) {
+            $published = if ($flight.lastPublishedFlightSubmission.id) { '已發佈過' } else { '尚未發佈過' }
+            $pending = if ($flight.pendingFlightSubmission.id) { '有進行中的提交' } else { '沒有進行中的提交' }
+            Write-Host "$($flight.flightId)  $($flight.friendlyName)  （$published，$pending）"
+          }
+
   deploy-windows:
+    if: inputs.submission != 'list-flights'
     # GitHub 的 runner 映像已含 Windows SDK（makeappx／makepri）與 Android SDK。
     runs-on: windows-latest
     timeout-minutes: 60
