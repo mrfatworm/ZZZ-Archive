@@ -33,7 +33,8 @@ fun AgentListItemResponse.toAgentsListItemEntity(): AgentsListItemEntity = Agent
 fun AgentsListItemEntity.toAgentListItem(): AgentListItem = AgentListItem(
     id = id,
     name = name,
-    imageUrl = imageUrl,
+    // Not the cached imageUrl: that keeps the host of the app version that stored it.
+    imageUrl = assetUrl("Agent/Profile/$id.webp"),
     isHighlight = isHighlight,
     rarity = findRarity(rarity),
     specialty = findAgentSpecialty(specialty),

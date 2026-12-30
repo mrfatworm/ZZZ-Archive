@@ -33,7 +33,7 @@ class ZzzHttpImpl(engine: HttpClientEngine) : ZzzHttp {
 
     override suspend fun requestAgentsList(): AgentsListResponse = requestData("Agent/List.json")
 
-    /** Not through jsDelivr like the rest: see `redeemCodesUrl` in composeApp/build.gradle.kts. */
+    /** Not from the same host as the rest: see `redeemCodesUrl` in composeApp/build.gradle.kts. */
     override suspend fun requestRedeemCodes(): RedeemCodesResponse =
         lenientJson.decodeFromString(client.get(ZzzConfig.REDEEM_CODES_URL).bodyAsText())
 }

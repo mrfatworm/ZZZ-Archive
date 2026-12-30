@@ -146,10 +146,20 @@ val aesKey: String = if (localPropertiesFile.exists()) {
 val zzzVersionName = project.extra["zzzVersionName"] as String
 val isLive = project.extra["zzzVariant"] == "Live"
 
-// The ZZZ-Archive-Asset repo served through jsDelivr's GitHub CDN rather than
-// raw.githubusercontent.com, which throttles large files. Live reads the repo's main, Dev its dev.
+// Live reads the ZZZ-Archive-Asset repo's main, Dev its dev. The repo publishes both to a Cloudflare
+// R2 bucket, as Live/ and Dev/ under zzz.assetHost. jsDelivr is what is used while that is blank: it
+// refuses GitHub repos over 50 MB whenever it cannot fetch a single file, and this one is past that.
 val assetBranch = if (isLive) "main" else "dev"
-val assetRepoUrl = "https://cdn.jsdelivr.net/gh/mrfatworm/ZZZ-Archive-Asset@$assetBranch"
+val assetHost = providers.gradleProperty("zzz.assetHost").orNull?.trim().orEmpty()
+require(assetHost.isEmpty() || Regex("""https://[a-z0-9.-]+""").matches(assetHost)) {
+    "zzz.assetHost must look like https://assets.example.com, without a path or trailing slash, " +
+        "but was \"$assetHost\"."
+}
+val assetRepoUrl = if (assetHost.isEmpty()) {
+    "https://cdn.jsdelivr.net/gh/mrfatworm/ZZZ-Archive-Asset@$assetBranch"
+} else {
+    "$assetHost/${if (isLive) "Live" else "Dev"}"
+}
 
 // The one exception: the redeem-code list changes several times an hour around a livestream, and
 // jsDelivr caches a branch for 12 hours and throttles repeated purges. raw.githubusercontent.com

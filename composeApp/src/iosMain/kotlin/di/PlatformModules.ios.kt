@@ -33,8 +33,8 @@ actual val platformModule =
         singleOf(::RoomDatabaseFactory)
         singleOf(::DataStoreFactory)
         single { KSafe() }
-        // jsDelivr sends max-age=604800, which NSURLCache would honour for a week and so hide
-        // asset repo updates that the CDN has already purged. Room caches this data anyway.
+        // Without zzz.assetHost the lists come from jsDelivr, whose max-age=604800 NSURLCache would
+        // honour for a week and so hide asset repo updates. Room caches this data anyway.
         single<ZzzHttp> {
             ZzzHttpImpl(
                 Darwin.create {
