@@ -14,12 +14,14 @@ import zzzarchive.composeapp.generated.resources.belobog_heavy_industries
 import zzzarchive.composeapp.generated.resources.covenant_of_dayat
 import zzzarchive.composeapp.generated.resources.criminal_investigation_special_response_team
 import zzzarchive.composeapp.generated.resources.external_strategy_department
+import zzzarchive.composeapp.generated.resources.flint_workshop
 import zzzarchive.composeapp.generated.resources.gentle_house
 import zzzarchive.composeapp.generated.resources.krampus_compliance_authority
 import zzzarchive.composeapp.generated.resources.metropolitan_order_division
 import zzzarchive.composeapp.generated.resources.mockingbird
 import zzzarchive.composeapp.generated.resources.obol_squad
 import zzzarchive.composeapp.generated.resources.phaethon
+import zzzarchive.composeapp.generated.resources.roscaelifer
 import zzzarchive.composeapp.generated.resources.section_6
 import zzzarchive.composeapp.generated.resources.silver_squad
 import zzzarchive.composeapp.generated.resources.sons_of_calydon
@@ -50,6 +52,8 @@ data class Faction(val id: Int) {
         17 -> Res.string.external_strategy_department
         18 -> Res.string.covenant_of_dayat
         19 -> Res.string.airspace_patrol_department
+        20 -> Res.string.flint_workshop
+        21 -> Res.string.roscaelifer
         else -> Res.string.unknown
     }
 

@@ -77,6 +77,8 @@
     <string name="external_strategy_department">External Strategy Department</string>
     <string name="covenant_of_dayat">Covenant of Dayat</string>
     <string name="airspace_patrol_department">Airspace Patrol Department</string>
+    <string name="flint_workshop">Flint Workshop</string>
+    <string name="roscaelifer">Roscaelifer</string>
 
     <!-- Home -->
     <string name="popular">Popular</string>
