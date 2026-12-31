@@ -110,12 +110,13 @@ fun RedeemCodesContent(
     uiState: RedeemCodesState,
     onAction: (RedeemCodesAction) -> Unit
 ) {
+    val verticalPadding = verticalSafePadding()
     Column(
         modifier =
             Modifier
                 .fillMaxSize()
                 .padding(horizontalSafePadding())
-                .padding(verticalSafePadding()),
+                .padding(top = verticalPadding.calculateTopPadding()),
         verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.s300)
     ) {
         // Outside the list on purpose: turning on notifications or reporting a new code matters
@@ -126,7 +127,15 @@ fun RedeemCodesContent(
         } else {
             // One list at every width: each row is short enough that a second column would only
             // split the "most urgent first" order across two places.
-            Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            // The bottom padding scrolls with the list: outside it, it would be an empty strip that
+            // makes the bottom bar look taller and takes its height from the list.
+            Column(
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                        .padding(bottom = verticalPadding.calculateBottomPadding())
+            ) {
                 RedeemCodesCard(codes = uiState.redeemCodes, onAction = onAction)
             }
         }
